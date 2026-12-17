@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>PlastrÜk — umano dans la ville abandonnée</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="hud-title">PlastrÜk <span>· umano</span></div>
+  <div id="hud-hint">Joystick ou ZQSD pour marcher · à fond / Maj pour courir · glisser pour regarder</div>
+</div>
+<button id="btn-son" aria-label="Couper ou remettre les sons de la nature">🔊</button>
+
+<div id="actions">
+  <button id="btn-action" class="btn-rond" hidden></button>
+  <button id="btn-saut" class="btn-rond" aria-label="Sauter">Saut</button>
+  <button id="btn-construire" class="btn-rond" aria-label="Construire le campement">Camp</button>
+</div>
+
+<div id="palette" hidden>
+  <div id="palette-titre">Construire — libre, sans récolte</div>
+  <div id="palette-pieces"></div>
+  <div id="palette-boutons">
+    <button id="btn-pivoter">Pivoter</button>
+    <button id="btn-poser">Poser</button>
+    <button id="btn-retirer">Retirer</button>
+    <button id="btn-fermer-palette">Fermer</button>
+  </div>
+</div>
+
+<div id="joystick"><div id="joystick-knob"></div></div>
+
+<div id="accueil">
+  <div id="accueil-carte">
+    <h1>PlastrÜk</h1>
+    <p>umano explore une ville abandonnée reprise par la nature.<br>
+    Construis ton campement, entre partout, monte jusqu'aux toits.<br>
+    Aucun danger. Aucune carte. On se perd pour de vrai.</p>
+    <div id="accueil-entrer">Toucher pour entrer</div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

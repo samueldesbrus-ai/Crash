@@ -1,0 +1,68 @@
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { width:100%; height:100%; overflow:hidden; background:#a8d4ec; touch-action:none;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+#game { display:block; width:100%; height:100%; }
+
+#hud { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:10px; z-index:5;
+  pointer-events:none; color:#1d2b20; }
+#hud-title { display:inline-block; background:rgba(250,248,240,.78); border-radius:999px;
+  padding:6px 15px; font-weight:700; font-size:16px; letter-spacing:.02em;
+  box-shadow:0 2px 10px rgba(20,50,30,.18); }
+#hud-title span { font-weight:500; opacity:.72; }
+#hud-hint { margin-top:6px; display:inline-block; background:rgba(250,248,240,.55);
+  border-radius:999px; padding:4px 12px; font-size:12px; }
+@media (max-width:640px){ #hud-hint{ display:none; } #hud-title{ font-size:14px; } }
+
+#btn-son { position:fixed; z-index:7; top:calc(10px + env(safe-area-inset-top)); right:10px;
+  width:48px; height:48px; border-radius:50%; border:none; font-size:20px;
+  background:rgba(250,248,240,.78); box-shadow:0 2px 10px rgba(20,50,30,.2); cursor:pointer; }
+
+#actions { position:fixed; z-index:7; right:calc(12px + env(safe-area-inset-right));
+  bottom:calc(18px + env(safe-area-inset-bottom)); display:flex; flex-direction:column;
+  gap:12px; align-items:flex-end; }
+.btn-rond { min-width:64px; height:64px; padding:0 16px; border-radius:999px; border:none;
+  background:rgba(38,58,44,.82); color:#f2efe2; font-size:15px; font-weight:650;
+  box-shadow:0 3px 12px rgba(10,30,18,.35); cursor:pointer; }
+.btn-rond:active { transform:scale(.96); }
+#btn-action { background:rgba(146,84,40,.92); min-width:76px; }
+#btn-action[hidden] { display:none; }
+
+#palette { position:fixed; z-index:8; left:50%; transform:translateX(-50%);
+  bottom:calc(12px + env(safe-area-inset-bottom)); width:min(96vw, 620px);
+  background:rgba(30,42,34,.92); border-radius:18px; padding:12px 14px; color:#f2efe2;
+  box-shadow:0 8px 30px rgba(8,24,14,.45); }
+#palette[hidden] { display:none; }
+#palette-titre { font-size:13px; font-weight:650; opacity:.85; margin-bottom:8px; }
+#palette-pieces { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px;
+  scrollbar-width:none; }
+#palette-pieces::-webkit-scrollbar { display:none; }
+.piece { flex:0 0 auto; min-width:74px; height:56px; border-radius:12px; border:2px solid transparent;
+  background:rgba(250,248,240,.13); color:#f2efe2; font-size:13px; font-weight:600; cursor:pointer;
+  padding:0 10px; }
+.piece.choisie { border-color:#e8b34c; background:rgba(232,179,76,.2); }
+#palette-boutons { display:flex; gap:8px; }
+#palette-boutons button { flex:1; height:56px; border-radius:12px; border:none;
+  background:rgba(250,248,240,.16); color:#f2efe2; font-size:15px; font-weight:650; cursor:pointer; }
+#btn-poser { background:#7d9b4e !important; }
+#btn-poser:disabled { background:rgba(250,248,240,.1) !important; opacity:.5; }
+
+#joystick { position:fixed; z-index:6; width:118px; height:118px; border-radius:50%;
+  border:2px solid rgba(255,255,255,.75); background:rgba(255,255,255,.16);
+  display:none; pointer-events:none; transform:translate(-50%,-50%); }
+#joystick-knob { position:absolute; left:50%; top:50%; width:50px; height:50px; border-radius:50%;
+  background:rgba(255,255,255,.82); box-shadow:0 2px 8px rgba(0,0,0,.25);
+  transform:translate(-50%,-50%); }
+
+#accueil { position:fixed; inset:0; z-index:20; display:flex; align-items:center;
+  justify-content:center; background:linear-gradient(rgba(24,40,30,.18), rgba(24,40,30,.42));
+  cursor:pointer; transition:opacity .7s ease; }
+#accueil.parti { opacity:0; pointer-events:none; }
+#accueil-carte { text-align:center; color:#fbf8ec; padding:28px 34px; max-width:min(92vw,560px);
+  text-shadow:0 2px 18px rgba(10,26,16,.55); }
+#accueil-carte h1 { font-family:Georgia, "Times New Roman", serif; font-size:clamp(52px, 13vw, 92px);
+  font-weight:600; letter-spacing:.01em; }
+#accueil-carte p { margin:14px 0 26px; font-size:clamp(14px, 3.6vw, 17px); line-height:1.55; }
+#accueil-entrer { display:inline-block; padding:14px 30px; border-radius:999px;
+  border:1.5px solid rgba(251,248,236,.85); font-size:16px; font-weight:650;
+  background:rgba(30,48,36,.35); animation:respire 2.6s ease-in-out infinite; }
+@keyframes respire { 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.045); } }
