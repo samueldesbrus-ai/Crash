@@ -1407,7 +1407,7 @@ function drawWeatherFx() {
   }
 }
 function drawComboHud() {
-  let y = state.phase === 'assault' ? 226 : 142;
+  let y = state.phase === 'assault' ? 202 : 142;
   if (state.combo >= 5) {
     const mult = 1 + Math.min(0.36, Math.floor(state.combo / 5) * 0.06);
     const label = `COMBO ×${state.combo} · or ×${mult.toFixed(1).replace('.', ',')}`;
@@ -1480,7 +1480,7 @@ function drawBanner() {
   if (elapsed < 0.3) { alpha = elapsed / 0.3; yOff = (1 - elapsed / 0.3) * -30; }
   else if (elapsed < total - 0.4) { alpha = 1; yOff = 0; }
   else { alpha = 1 - (elapsed - (total - 0.4)) / 0.4; yOff = ((elapsed - (total - 0.4)) / 0.4) * -30; }
-  const cx = view.w / 2, cy = Math.max(150, view.h * 0.24) + yOff;
+  const cx = view.w / 2, cy = Math.max(190, view.h * 0.34) + yOff;
   ctx.save(); ctx.globalAlpha = alpha;
   ctx.fillStyle = 'rgba(14,26,19,0.9)'; ctx.strokeStyle = 'rgba(232,196,118,0.8)'; ctx.lineWidth = 1.5;
   const bw = Math.min(view.w - 40, 280), bh = 80;
@@ -1491,7 +1491,12 @@ function drawBanner() {
   ctx.fillStyle = '#f6dc9a'; ctx.font = '700 27px Georgia, serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(state.banner.text, cx, cy - 12);
-  ctx.fillStyle = '#e6dcc0'; ctx.font = '600 14px ui-sans-serif, system-ui';
+  ctx.fillStyle = '#e6dcc0';
+  let subSize = 14;
+  ctx.font = `600 ${subSize}px ui-sans-serif, system-ui`;
+  while (subSize > 10 && ctx.measureText(state.banner.sub).width > bw - 24) {
+    subSize -= 1; ctx.font = `600 ${subSize}px ui-sans-serif, system-ui`;
+  }
   ctx.fillText(state.banner.sub, cx, cy + 19);
   ctx.restore();
 }
@@ -1503,9 +1508,16 @@ function drawHint() {
   const hint = state.tapFeedback.text;
   ctx.font = '800 14px ui-sans-serif, system-ui';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(hint).width;
-  const bw = Math.min(view.w - 24, tw + 32), bh = 40;
-  const bx = (view.w - bw) / 2, by = 150;
+  const maxW = Math.min(view.w * 0.84, 420);
+  const words = hint.split(' '); const lines = [''];
+  for (const word of words) {
+    const trial = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + word : word;
+    if (ctx.measureText(trial).width > maxW - 32 && lines.length < 2) lines.push(word);
+    else lines[lines.length - 1] = trial;
+  }
+  const bw = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 32);
+  const bh = lines.length > 1 ? 58 : 40;
+  const bx = (view.w - bw) / 2, by = Math.max(150, view.h - 300);
   ctx.fillStyle = 'rgba(20,32,24,0.92)';
   ctx.strokeStyle = 'rgba(232,196,118,0.65)'; ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -1513,6 +1525,6 @@ function drawHint() {
   else ctx.rect(bx, by, bw, bh);
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#f2e8d2';
-  ctx.fillText(hint, bx + bw / 2, by + bh / 2);
+  lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + bh / 2 + (i - (lines.length - 1) / 2) * 18));
 }
 

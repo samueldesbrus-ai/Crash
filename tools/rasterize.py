@@ -94,24 +94,54 @@ def rasterize(name):
             anchor = {'left':'lm','center':'mm','right':'rm'}.get(op.get('align') or 'left','lm')
             d.text((op['x']*S, op['y']*S), op['text'], fill=color, font=font(size), anchor=anchor)
         img.alpha_composite(layer)
-    # Overlay DOM schématique (vraies tailles CSS)
+    # Overlay DOM schématique : positions/tailles CSS réelles (2026-12-17)
     d = ImageDraw.Draw(img)
-    d.rectangle([0,0,w,30], fill=(20,28,22,200))
-    d.text((10,15), 'stage canvas (HUD DOM au-dessus, non rastérisé)', fill=(246,220,154,255), font=font(12), anchor='lm')
-    if 'assaut' in name or 'boss' in name:
-        # joystick gauche + cluster combat droite
-        d.ellipse([28,h-190,152,h-66], outline=(246,220,154,200), width=2)
-        d.ellipse([62,h-156,118,h-100], fill=(246,220,154,120))
-        for (cx,cy,r,label) in [(w-62,h-72,44,'ATTAQUE'),(w-140,h-62,34,'DASH'),
-                                (w-62,h-158,34,'ONDE'),(w-140,h-146,34,'ULT')]:
-            d.ellipse([cx-r,cy-r,cx+r,cy+r], fill=(30,44,34,215), outline=(246,220,154,255), width=2)
+    def pill(x0,y0,x1,y1,label,fill=(20,34,26,225)):
+        d.rounded_rectangle([x0,y0,x1,y1], radius=min(28,(y1-y0)//2), fill=fill, outline=(232,196,118,255), width=2)
+        d.text(((x0+x1)/2,(y0+y1)/2), label, fill=(246,220,154,255), font=font(13), anchor='mm')
+    # HUD haut : stats + vitesse/menu, bouton Vue
+    pill(10,8,86,64,'260 or'); pill(92,8,160,64,'13 vies'); pill(166,8,242,64,'1/15')
+    pill(w-122,8,w-66,64,'1x'); pill(w-60,8,w-10,64,'menu')
+    pill(w-158,72,w-10,128,'Vue : Dessus')
+    if 'draft' in name:
+        cw, ch = min(560,w-24), min(int(h*0.88), 540)
+        x0, y0 = (w-cw)//2, (h-ch)//2
+        d.rectangle([0,0,w,h], fill=(4,10,7,170))
+        d.rounded_rectangle([x0,y0,x0+cw,y0+ch], radius=26, fill=(24,42,30,250), outline=(232,196,118,255), width=2)
+        d.text((w/2,y0+36), "La forêt t'offre un don", fill=(246,220,154,255), font=font(20), anchor='mm')
+        for i in range(3):
+            cy = y0+78+i*100
+            d.rounded_rectangle([x0+18,cy,x0+cw-18,cy+88], radius=20, fill=(36,56,42,255), outline=(232,196,118,200), width=2)
+            d.text((x0+40,cy+44), f'Don {i+1} (carte 88px, choix tactile)', fill=(242,232,210,255), font=font(15), anchor='lm')
+    elif 'assaut' in name or 'boss' in name:
+        # Pastille d'assaut compacte haut-gauche (204x119), bas-gauche libre
+        pw = min(204, int(w*0.54))
+        d.rounded_rectangle([10,72,10+pw,191], radius=22, fill=(20,34,26,232), outline=(232,196,118,255), width=2)
+        d.text((20,96), 'Assaut 1 · 8 restants', fill=(242,232,210,255), font=font(14), anchor='lm')
+        pill(20,116,10+pw-10,172,'Assaut 2 en avance +16 or')
+        # Construire rond à droite, au-dessus du cluster (bottom 330)
+        bx, by = w-12-34, h-330-34
+        d.ellipse([bx-34,by-34,bx+34,by+34], fill=(30,44,34,230), outline=(246,220,154,255), width=2)
+        d.text((bx,by), 'Construire', fill=(246,220,154,255), font=font(10), anchor='mm')
+        # Cluster combat (bottom 118, 172x196)
+        for (cx,cy,r,label) in [(w-56,h-118-44,44,'Combo'),(w-12-96-34,h-118-40,34,'Dash'),
+                                (w-12-18-34,h-118-130,34,'Onde'),(w-12-96-34,h-118-118,34,'Ultime')]:
+            d.ellipse([cx-r,cy-r,cx+r,cy+r], fill=(30,44,34,225), outline=(246,220,154,255), width=2)
             d.text((cx,cy), label, fill=(246,220,154,255), font=font(11), anchor='mm')
-        d.rectangle([8,h-64,150,h-8], fill=(20,28,22,215))
-        d.text((79,h-36), 'barre compacte', fill=(220,230,210,255), font=font(12), anchor='mm')
+        # Zone joystick libre bas-gauche
+        d.ellipse([28,h-230,152,h-106], outline=(246,220,154,160), width=2)
+        d.text((90,h-88), 'joystick libre', fill=(246,220,154,220), font=font(12), anchor='mm')
+        if 'toast' in name:
+            tw = int(w*0.64)
+            pill(10, h-330-46, 10+int(w*0.58), h-330, 'Construction rapide : case libre')
     else:
-        d.rectangle([0,h-150,w,h], fill=(20,28,22,230))
-        d.text((w//2,h-110), 'Construction : tours · pouvoirs · Lancer l\'assaut',
-               fill=(246,220,154,255), font=font(14), anchor='mm')
+        # Construction : pouvoirs colonne droite (top 142), barre basse
+        for i in range(4):
+            cy = 142+28+i*62
+            d.ellipse([w-66,cy-28,w-10,cy+28], fill=(30,44,34,225), outline=(246,220,154,255), width=2)
+        d.rounded_rectangle([10,h-96,w-10,h-10], radius=22, fill=(20,34,26,235), outline=(232,196,118,255), width=2)
+        d.text((24,h-53), 'Construction · assaut 1/10', fill=(242,232,210,255), font=font(14), anchor='lm')
+        pill(w-158,h-86,w-20,h-20,"Lancer l'assaut")
     out = os.path.join(ROOT,'captures',name+'.png')
     img.convert('RGB').save(out)
     print(out, img.size)

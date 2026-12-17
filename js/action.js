@@ -1122,7 +1122,7 @@ function drawMinimapAndArrows() {
   if (state.phase !== 'assault' || state.gameOver) return;
   const lv = arenaLevel();
   const mw = 96, mh = Math.round(96 * lv.rows / lv.cols);
-  const x0 = 10, y0 = 142;
+  const x0 = Math.max(10, view.w - mw - 10), y0 = 142;
   ctx.save();
   ctx.fillStyle = 'rgba(10,20,14,0.78)';
   ctx.strokeStyle = 'rgba(232,196,118,0.55)'; ctx.lineWidth = 1.4;
@@ -1177,8 +1177,8 @@ function drawMinimapAndArrows() {
 function drawBossBar() {
   const boss = state.enemies.find(e => e.type === 'boss' && !e.dead);
   if (!boss) return;
-  const w = Math.min(view.w - 90, 420);
-  const x = (view.w - w) / 2, y = 76;
+  const w = Math.min(view.w * 0.52, 420);
+  const cx = view.w * 0.42, x = cx - w / 2, y = view.w > view.h ? 150 : 202;
   const ratio = Math.max(0, boss.hp / boss.maxHp);
   ctx.save();
   ctx.fillStyle = 'rgba(14,10,10,0.88)';
@@ -1198,14 +1198,14 @@ function drawBossBar() {
   ctx.fillStyle = '#ffe2cc';
   ctx.font = '800 12px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const vuln = boss.vulnerableUntil && state.time < boss.vulnerableUntil;
-  ctx.fillText(`♛ ${boss.giant ? 'GÉANT DU NOYAU' : 'BOSS'} · Phase ${boss.bossPhase || 1}${vuln ? ' · VULNÉRABLE !' : ''}`, view.w / 2, y + 8.5);
+  ctx.fillText(`♛ ${boss.giant ? 'GÉANT DU NOYAU' : 'BOSS'} · Phase ${boss.bossPhase || 1}${vuln ? ' · VULNÉRABLE !' : ''}`, cx, y + 8.5);
   ctx.restore();
 }
 function drawHeroHud() {
   const h = state.hero;
   if (!h || state.phase !== 'assault') return;
   // PV + XP du Gardien, bas-gauche au-dessus du joystick virtuel
-  const w = Math.min(190, view.w * 0.44), x = 12, y = view.w > view.h ? 54 : view.h - 104;
+  const w = Math.min(190, view.w * 0.44), x = 12, y = view.w > view.h ? 54 : Math.max(250, view.h - 170);
   ctx.save();
   ctx.fillStyle = 'rgba(10,20,14,0.82)';
   ctx.strokeStyle = 'rgba(232,196,118,0.5)'; ctx.lineWidth = 1.3;

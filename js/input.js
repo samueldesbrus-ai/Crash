@@ -80,7 +80,7 @@ canvas.addEventListener('pointermove', (ev) => {
   const startRelX = pointer.startX - rect.left;
   const joyZone = startRelX < view.w * 0.52;
   if (pointer.moved && (joyZone || joyPointerId === ev.pointerId) &&
-      !state.buildTile && !state.selectedExisting && !state.draft.active) {
+      !state.draft.active) {
     joyPointerId = ev.pointerId;
     const maxR = 56;
     const mag = Math.min(1, Math.max(0, (dist - 10) / maxR));
@@ -125,6 +125,10 @@ function tapFeedback(text) {
 }
 function handleTap(ev) {
   if (state.gameOver) return;
+  if (state.phase === 'assault' && (state.buildTile || state.selectedExisting || state.selectedHero)) {
+    state.buildTile = null; state.selectedExisting = null; state.selectedHero = false;
+    state.selectedTowerType = null; updateUI(); return;
+  }
   const p = getCanvasPos(ev);
   const tile = tileAtPointer(ev);
   state.focusTile = tile;
@@ -202,9 +206,7 @@ $('start-btn').addEventListener('click', () => { Sound.init(); state.buildTile =
 const buildClose = document.getElementById('build-close');
 if (buildClose) buildClose.addEventListener('click', () => { state.buildTile = null; state.selectedTowerType = null; updateUI(); });
 const modeBanner = document.getElementById('mode-banner');
-if (modeBanner) { modeBanner.style.pointerEvents = 'auto'; modeBanner.addEventListener('click', () => {
-  state.targetingPower = null; state.buildTile = null; state.selectedTowerType = null; state.selectedHero = false; updateUI();
-}); }
+if (modeBanner) modeBanner.style.pointerEvents = 'none'; // toast : ne bloque jamais le tactile
 document.querySelectorAll('.power-btn').forEach(btn => {
   btn.addEventListener('click', () => { Sound.init(); usePower(btn.dataset.power); updateUI(); });
 });
@@ -233,6 +235,10 @@ $('btn-mute').addEventListener('click', () => { Sound.init(); Sound.enabled = !S
 $('btn-info').addEventListener('click', () => { Sound.init(); showInfoModal(); });
 $('btn-level').addEventListener('click', () => { Sound.init(); showLevelModal(); });
 $('info-close').addEventListener('click', () => closeModal('info-modal'));
+for (const mid of ['info-modal','level-modal','achieve-modal','pause-modal']) {
+  const m = document.getElementById(mid);
+  if (m) m.addEventListener('click', ev => { if (ev.target === m) closeModal(mid); });
+}
 $('level-close').addEventListener('click', () => closeModal('level-modal'));
 
 function showZoomIndicator() {

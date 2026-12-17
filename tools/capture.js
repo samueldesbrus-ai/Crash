@@ -112,3 +112,37 @@ scene('04-portrait-boss-duel', { w: 390, h: 640 }, G => {
   return { phase: S.phase, bossHp: Math.round(boss.hp), pattern: S.lastBossPattern && S.lastBossPattern.kind,
            telegraphs: S.telegraphs.length };
 });
+
+/* Scènes viewports réduits (chrome Safari/app) — non-régression overlays */
+scene('08-assaut-393x700-toast', { w: 393, h: 700 }, G => {
+  G.initLevel(0); botRelic(G);
+  botSpend(G, ['archer','cannon'], 6);
+  G.startWave();
+  for (let i = 0; i < 30 * 3; i++) { botCombat(G, {}); G.update(1/30); }
+  G.state.buildMode = true; G.updateUI();
+  return { phase: G.state.phase, enemies: G.state.enemies.length, wave: G.state.wave,
+           buildMode: G.state.buildMode };
+});
+scene('09-construction-390x660', { w: 390, h: 660 }, G => {
+  G.initLevel(0); botRelic(G);
+  botSpend(G, ['archer','cannon','frost'], 6);
+  for (let i = 0; i < 60; i++) G.update(1/30);
+  return { phase: G.state.phase, towers: G.state.towers.length };
+});
+scene('10-draft-390x660', { w: 390, h: 660 }, G => {
+  G.initLevel(0); botRelic(G);
+  botSpend(G, ['archer','cannon','archer'], 8);
+  G.startWave();
+  let t = 0;
+  while (G.state.waveActive && t < 180) { botCombat(G, {}); G.update(1/30); t += 1/30; }
+  return { phase: G.state.phase, draft: G.state.draft.active,
+           choices: G.state.draft.choices.map(c => c.name) };
+});
+scene('11-assaut-430x740', { w: 430, h: 740 }, G => {
+  G.initLevel(2); botRelic(G);
+  playWaves(G, 2);
+  botSpend(G, ['archer','cannon','tesla'], 10);
+  G.startWave();
+  for (let i = 0; i < 30 * 3; i++) { botCombat(G, {}); G.update(1/30); }
+  return { phase: G.state.phase, enemies: G.state.enemies.length, wave: G.state.wave };
+});

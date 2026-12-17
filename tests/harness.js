@@ -1905,6 +1905,83 @@ function main() {
       JSON.stringify(UG.FX_CAPS));
   }
 
+
+  // ---- Non-régression overlays (retour iPhone Samuel 2026-12-17) ----
+  // Panneau géant : barre d'assaut écrasée à 390 px (184 px dispo,
+  // 204 px incompressibles) -> libellé vertical, joystick bloqué.
+  {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'noyau.css'), 'utf8');
+    const input = fs.readFileSync(path.join(__dirname, '..', 'js', 'input.js'), 'utf8');
+    check('Overlays : règles bornées présentes (pastille, feuilles, modales, toast)',
+      css.includes('body.phase-assault #bottom > * { width: min(204px, 54vw); }') &&
+      css.includes('body.phase-assault #build-sheet { max-height: 52dvh; }') &&
+      css.includes('.modal-card { width: min(560px, calc(100vw - 24px)); max-height: 88dvh; }') &&
+      css.includes('#mode-banner {') && !input.includes("pointerEvents = 'auto'") &&
+      !css.includes('body.phase-assault #bottom { align-items: flex-start; padding-right: 196px; }'));
+    // Géométrie calculée aux viewports réels (chrome Safari/app inclus)
+    const viewports = [{w:393,h:700},{w:390,h:660},{w:430,h:740},{w:390,h:844},{w:844,h:390}];
+    let geoOk = true; const geoDetail = [];
+    for (const v of viewports) {
+      const landscape = v.h <= 520;
+      const panelW = landscape ? Math.min(430, v.w * 0.58) : Math.min(204, v.w * 0.54);
+      const labelW = landscape ? panelW - 20 - 16 - 68 - 112 : panelW - 20;
+      const panelH = landscape ? 76 : 119; // libellé 2 lignes + start 56 + gaps/padding
+      const panelTop = landscape ? 64 : 72;
+      const areaRatio = panelW * panelH / (v.w * v.h);
+      // Cluster combat : droite, bottom 118 (92 paysage), 172x196
+      const cluster = { x0: v.w - 12 - 172, x1: v.w - 12,
+        y0: v.h - (landscape ? 92 : 118) - 196, y1: v.h - (landscape ? 92 : 118) };
+      // Bouton Construire fixe : portrait bottom 330, paysage top 142 ; 68x68
+      const build = landscape
+        ? { x0: 10 + panelW - 68 - 10, x1: 10 + panelW - 10, y0: panelTop + 10, y1: panelTop + 66 }
+        : { x0: v.w - 12 - 68, x1: v.w - 12, y0: v.h - 330 - 68, y1: v.h - 330 };
+      const overlap = (a,b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+      const panel = { x0: 10, x1: 10 + panelW, y0: panelTop, y1: panelTop + panelH };
+      const ok = labelW >= 140 && areaRatio <= 0.40 && panel.y1 < v.h * 0.62 &&
+        !overlap(build, cluster) && !overlap(panel, cluster);
+      if (!ok) geoOk = false;
+      geoDetail.push(`${v.w}x${v.h}: panneau ${panelW.toFixed(0)}x${panelH} libellé ${labelW.toFixed(0)}px aire ${(areaRatio*100).toFixed(1)}%`);
+    }
+    check('Overlays : géométrie bornée aux viewports réduits, aucun recouvrement cluster',
+      geoOk, geoDetail.join(' ; '));
+    // Comportement tactile simulé
+    const M = makeGame({ w: 393, h: 700 });
+    const MG = M.G, MS = MG.state;
+    MG.initLevel(0); botRelic(MG);
+    MS.selectedHero = true; MS.buildTile = { gx: 1, gy: 1 };
+    MG.startWave();
+    const closedOnStart = !MS.buildTile && !MS.selectedHero && !MS.selectedExisting && MS.phase === 'assault';
+    const fire = (type, x, y, id = 7) => (M.els['game'].listeners[type] || []).forEach(fn =>
+      fn({ pointerId: id, pointerType: 'touch', clientX: x, clientY: y, preventDefault() {} }));
+    // Feuille ouverte en assaut : le joystick (bas-gauche) répond quand même
+    MS.buildTile = { gx: 2, gy: 2 }; MG.updateUI();
+    fire('pointerdown', 70, 600); fire('pointermove', 130, 600);
+    const joyWithSheet = !!(MS.joy && MS.joy.active && MS.joy.mag > 0.3);
+    fire('pointerup', 130, 600);
+    // Tap carte hors panneau : ferme la feuille
+    fire('pointerdown', 90, 420, 8); fire('pointerup', 90, 420, 8);
+    const tapCloses = !MS.buildTile;
+    // Panneau tour : bouton Fermer explicite présent et fonctionnel
+    const tile = bestTiles(MG, 3.2)[0];
+    MS.buildMode = true; MS.selectedTowerType = 'archer'; MS.gold = 500;
+    MG.placeTower(tile.x, tile.y);
+    MS.buildMode = false; MS.selectedTowerType = null;
+    MS.selectedExisting = MS.towers[0]; MG.updateUI();
+    const closeBtn = M.els['tower-actions'].children.find(b => (b.innerHTML || '').includes('Fermer'));
+    if (closeBtn) closeBtn.click();
+    const towerCloseOk = !!closeBtn && !MS.selectedExisting;
+    // Modale : tap sur le fond ferme, tap sur la carte non
+    MG.showPauseModal();
+    const pauseOpen = M.els['pause-modal']._classes.has('show');
+    M.els['pause-modal'].click({ target: M.els['pause-card'] });
+    const cardTapKeeps = M.els['pause-modal']._classes.has('show');
+    M.els['pause-modal'].click({ target: M.els['pause-modal'] });
+    const backdropCloses = !M.els['pause-modal']._classes.has('show');
+    check('Overlays : fermeture tactile (assaut, tap hors panneau, Fermer, fond modale), joystick libre',
+      closedOnStart && joyWithSheet && tapCloses && towerCloseOk && pauseOpen && cardTapKeeps && backdropCloses,
+      `start=${closedOnStart} joy=${joyWithSheet} tap=${tapCloses} fermer=${towerCloseOk} modale=${pauseOpen}/${cardTapKeeps}/${backdropCloses}`);
+  }
+
   const failed = results.filter(r => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} tests réussis.`);
   if (failed.length) { console.log('Échecs :', failed.map(f => f.name).join(' ; ')); process.exit(1); }

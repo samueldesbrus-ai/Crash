@@ -355,6 +355,7 @@ function startWave() {
   state.phase = 'assault';
   state.buildMode = false;
   state.buildTile = null;
+  state.selectedExisting = null; state.selectedHero = false; state.selectedTowerType = null;
   state.wave++;
   state.wavesLaunched++;
   const eliteCount = elites.filter(Boolean).length;

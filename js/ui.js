@@ -218,6 +218,7 @@ function buildTowerPanel(t) {
   });
   mkBtn(`Vendre +${sellValue(t)}`, 'sell', false, () => { Sound.init(); sellTower(t); updateUI(); });
   mkBtn('Détails', 'info', false, () => showInfoModal(t.type));
+  mkBtn('✕ Fermer', 'info', false, () => { state.selectedExisting = null; updateUI(); });
 }
 
 function buildHeroPanel() {

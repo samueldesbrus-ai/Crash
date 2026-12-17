@@ -525,7 +525,6 @@ body.high-contrast .modal-card, body.high-contrast #action-bar, body.high-contra
   box-shadow: 0 0 0 2px rgba(246,220,154,.55), 0 0 28px rgba(244,196,84,.75), var(--shadow);
   animation: ult-pulse .8s ease-in-out infinite alternate; }
 @keyframes ult-pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
-body.phase-build #combat-bar { opacity: .92; }
 body.sheet-build #combat-bar, body.sheet-tower #combat-bar { display: none; }
 
 /* Pouvoirs classiques : phase Construction seulement (HUD minimal en assaut) */
@@ -545,29 +544,152 @@ body.phase-assault #btn-build-mode { display: flex; }
 #btn-build-mode:active { transform: scale(.95); }
 
 /* Assaut : barre basse compacte à gauche, l'action domine */
-body.phase-assault #bottom { align-items: flex-start; padding-right: 196px; }
-body.phase-assault #bottom > * { width: min(430px, 100%); }
-body.phase-assault #action-bar { min-height: 68px; padding: 8px 10px; }
 body.phase-assault #wave-preview { display: none; }
-body.phase-assault #wave-label { font-size: 14.5px; }
-body.phase-assault #start-btn { min-width: 104px; min-height: 60px; font-size: 13.5px; padding: 8px 10px; }
-body.phase-assault.sheet-build #bottom, body.phase-assault.sheet-tower #bottom {
-  align-items: center; padding-right: 10px;
-}
-body.phase-assault.sheet-build #bottom > *, body.phase-assault.sheet-tower #bottom > * { width: min(580px, 100%); }
-body.phase-assault #btn-undo { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
 
 /* Paysage : cluster combat plus bas, barre compacte */
 @media (max-height: 520px) {
   #combat-bar { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: scale(.92); transform-origin: bottom right; }
   #power-bar { bottom: 300px; }
-  body.phase-assault #bottom { padding-right: 186px; }
 }
 @media (max-width: 430px) {
-  body.phase-assault #wave-label { font-size: 13.5px; }
-  body.phase-assault #start-btn { min-width: 92px; }
   #btn-build-mode { min-width: 68px; }
 }
+
+/* ============================================================
+   CORRECTION OVERLAYS (retour iPhone Samuel, 2026-12-17)
+   Cause du panneau géant : en assaut, #bottom réservait 196 px
+   au cluster de combat ; il restait 184 px à 390 px de large,
+   dont 204 px incompressibles (Construire + start-btn min-width
+   + gaps + padding) : #wave-panel était écrasé à ~0 px, le
+   libellé passait en vertical lettre par lettre et la barre
+   explosait en hauteur sur le joystick.
+   Règles désormais : aucun panneau en bas à gauche en assaut,
+   info d'assaut = pastille compacte haut-gauche, Construire =
+   bouton rond à droite au-dessus du cluster, tout overlay borné
+   en vw/dvh, toasts non bloquants.
+   ============================================================ */
+/* Toasts/bandeaux : jamais bloquants, bornés, texte enroulé */
+#mode-banner {
+  top: auto; bottom: calc(232px + env(safe-area-inset-bottom, 0px));
+  max-width: min(64vw, 420px); white-space: normal; line-height: 1.3;
+  padding: 10px 16px; font-size: 14px; pointer-events: none;
+}
+#zoom-indicator { pointer-events: none; max-width: 60vw; }
+/* Annuler la pose : hors zone joystick, hors cluster */
+#btn-undo {
+  left: 10px; bottom: auto; top: calc(72px + env(safe-area-inset-top, 0px));
+  max-width: min(62vw, 320px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.phase-assault #btn-undo {
+  left: auto; top: auto; right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(408px + env(safe-area-inset-bottom, 0px)); max-width: 46vw;
+}
+/* Pouvoirs : phase Construction, colonne sous le bouton Vue.
+   Combat : phase Assaut seulement (un pouce, une intention). */
+#power-bar { top: calc(142px + env(safe-area-inset-top, 0px)); bottom: auto; transform: none; }
+body.phase-build #combat-bar { display: none; }
+body.sheet-build #power-bar, body.sheet-tower #power-bar { display: none; }
+/* Feuilles et panneaux : hauteur bornée, défilement interne */
+#build-sheet { max-height: 62dvh; overflow-y: auto; }
+body.sheet-tower #action-bar { max-height: 62dvh; overflow-y: auto; }
+#wave-label {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: break-word;
+}
+#wave-preview { max-height: 46px; overflow: hidden; }
+/* Modales bornées aux zones sûres, fermables et défilantes */
+.modal {
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.modal-card { width: min(560px, calc(100vw - 24px)); max-height: 88dvh; }
+#title-card { width: 100%; max-height: none; }
+
+/* ----- Assaut : pastille compacte haut-gauche, bas libre ----- */
+body.phase-assault #bottom {
+  top: calc(72px + env(safe-area-inset-top, 0px)); bottom: auto;
+  align-items: flex-start; padding: 0 10px; padding-right: 10px;
+}
+body.phase-assault #bottom > * { width: min(204px, 54vw); }
+body.phase-assault #action-bar {
+  flex-direction: column; align-items: stretch; gap: 8px;
+  min-height: 0; max-height: 40dvh; overflow: hidden; padding: 10px;
+}
+body.phase-assault #wave-panel { flex: none; min-width: 0; }
+body.phase-assault #wave-label { font-size: 14px; line-height: 1.25; }
+body.phase-assault #start-btn {
+  min-width: 0; width: 100%; min-height: 56px; font-size: 13.5px; padding: 8px 10px;
+}
+/* Construire : bouton rond fixe à droite, au-dessus du cluster,
+   ne recouvre ni Dash ni Combo ni le joystick */
+body.phase-assault #btn-build-mode {
+  position: fixed; z-index: 24;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(330px + env(safe-area-inset-bottom, 0px));
+  width: 68px; height: 68px; min-width: 68px; min-height: 68px;
+  border-radius: 50%; font-size: 22px;
+}
+body.phase-assault #btn-build-mode span { font-size: 10px; }
+/* Feuilles ouvertes en assaut : ancrées en haut, bornées,
+   joystick et boutons de combat restent accessibles */
+body.phase-assault.sheet-build #bottom, body.phase-assault.sheet-tower #bottom {
+  align-items: flex-start; padding-right: 10px;
+}
+body.phase-assault.sheet-build #bottom > *, body.phase-assault.sheet-tower #bottom > * {
+  width: min(430px, calc(100vw - 20px));
+}
+body.phase-assault #build-sheet { max-height: 52dvh; }
+body.phase-assault.sheet-tower #action-bar { max-height: 52dvh; overflow-y: auto; }
+body.phase-assault.sheet-tower #start-btn, body.phase-assault.sheet-tower #btn-build-mode { display: none; }
+body.phase-assault.sheet-build #combat-bar, body.phase-assault.sheet-tower #combat-bar { display: block; }
+body.phase-assault .tower-btn { min-height: 88px; }
+body.phase-assault .tower-btn .icon-wrap { width: 32px; height: 32px; }
+body.phase-assault .tower-btn .icon-wrap svg { width: 29px; height: 29px; }
+
+/* Petits écrans / hauteur réduite (chrome Safari + app) */
+@media (max-width: 430px) {
+  .stat-group, .control-group { gap: 6px; }
+  .stat { padding: 0 8px; font-size: 15px; gap: 4px; }
+  #btn-view { min-width: 108px; font-size: 13px; padding: 0 12px; }
+  body.phase-assault #start-btn { min-width: 0; }
+}
+@media (max-height: 760px) {
+  #power-bar { gap: 6px; }
+  .power-btn { width: 56px; height: 56px; }
+  .power-btn .picon { font-size: 20px; }
+  .modal-card { padding: 20px 18px 18px; }
+  .draft-card-btn { min-height: 88px; padding: 12px 14px; }
+  #build-sheet { max-height: 58dvh; }
+  body.phase-assault #build-sheet { max-height: 48dvh; }
+}
+@media (max-height: 520px) {
+  /* Paysage bas : pastille d'assaut en ligne, jamais de colonne géante */
+  body.phase-assault #bottom { top: calc(64px + env(safe-area-inset-top, 0px)); }
+  body.phase-assault #bottom > * { width: min(430px, 58vw); }
+  body.phase-assault #action-bar { flex-direction: row; align-items: center; max-height: 34dvh; }
+  body.phase-assault #wave-panel { flex: 1; }
+  body.phase-assault #start-btn { width: auto; min-width: 112px; }
+  body.phase-assault.sheet-build #bottom > *, body.phase-assault.sheet-tower #bottom > * {
+    width: min(560px, calc(100vw - 20px));
+  }
+  body.phase-assault #build-sheet { max-height: 62dvh; }
+  body.phase-assault #btn-build-mode {
+    position: static; width: 68px; height: 56px; min-width: 68px; min-height: 56px;
+    border-radius: 18px; flex: none;
+  }
+  body.phase-assault #btn-undo {
+    right: auto; left: 10px; bottom: auto; top: calc(150px + env(safe-area-inset-top, 0px));
+    max-width: 320px;
+  }
+  #power-bar { flex-direction: row; top: calc(142px + env(safe-area-inset-top, 0px)); right: 12px; bottom: auto; }
+  #mode-banner { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Toast en assaut : à gauche, au-dessus du joystick, hors cluster */
+body.phase-assault #mode-banner {
+  left: 10px; transform: translateY(8px);
+  bottom: calc(330px + env(safe-area-inset-bottom, 0px));
+  max-width: min(58vw, 360px); text-align: left;
+}
+body.phase-assault #mode-banner.show { transform: translateY(0); }
 </style>
 </head>
 <body>
@@ -1444,6 +1566,7 @@ function startWave() {
   state.phase = 'assault';
   state.buildMode = false;
   state.buildTile = null;
+  state.selectedExisting = null; state.selectedHero = false; state.selectedTowerType = null;
   state.wave++;
   state.wavesLaunched++;
   const eliteCount = elites.filter(Boolean).length;
@@ -4075,7 +4198,7 @@ function drawWeatherFx() {
   }
 }
 function drawComboHud() {
-  let y = state.phase === 'assault' ? 226 : 142;
+  let y = state.phase === 'assault' ? 202 : 142;
   if (state.combo >= 5) {
     const mult = 1 + Math.min(0.36, Math.floor(state.combo / 5) * 0.06);
     const label = `COMBO ×${state.combo} · or ×${mult.toFixed(1).replace('.', ',')}`;
@@ -4148,7 +4271,7 @@ function drawBanner() {
   if (elapsed < 0.3) { alpha = elapsed / 0.3; yOff = (1 - elapsed / 0.3) * -30; }
   else if (elapsed < total - 0.4) { alpha = 1; yOff = 0; }
   else { alpha = 1 - (elapsed - (total - 0.4)) / 0.4; yOff = ((elapsed - (total - 0.4)) / 0.4) * -30; }
-  const cx = view.w / 2, cy = Math.max(150, view.h * 0.24) + yOff;
+  const cx = view.w / 2, cy = Math.max(190, view.h * 0.34) + yOff;
   ctx.save(); ctx.globalAlpha = alpha;
   ctx.fillStyle = 'rgba(14,26,19,0.9)'; ctx.strokeStyle = 'rgba(232,196,118,0.8)'; ctx.lineWidth = 1.5;
   const bw = Math.min(view.w - 40, 280), bh = 80;
@@ -4159,7 +4282,12 @@ function drawBanner() {
   ctx.fillStyle = '#f6dc9a'; ctx.font = '700 27px Georgia, serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(state.banner.text, cx, cy - 12);
-  ctx.fillStyle = '#e6dcc0'; ctx.font = '600 14px ui-sans-serif, system-ui';
+  ctx.fillStyle = '#e6dcc0';
+  let subSize = 14;
+  ctx.font = `600 ${subSize}px ui-sans-serif, system-ui`;
+  while (subSize > 10 && ctx.measureText(state.banner.sub).width > bw - 24) {
+    subSize -= 1; ctx.font = `600 ${subSize}px ui-sans-serif, system-ui`;
+  }
   ctx.fillText(state.banner.sub, cx, cy + 19);
   ctx.restore();
 }
@@ -4171,9 +4299,16 @@ function drawHint() {
   const hint = state.tapFeedback.text;
   ctx.font = '800 14px ui-sans-serif, system-ui';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(hint).width;
-  const bw = Math.min(view.w - 24, tw + 32), bh = 40;
-  const bx = (view.w - bw) / 2, by = 150;
+  const maxW = Math.min(view.w * 0.84, 420);
+  const words = hint.split(' '); const lines = [''];
+  for (const word of words) {
+    const trial = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + word : word;
+    if (ctx.measureText(trial).width > maxW - 32 && lines.length < 2) lines.push(word);
+    else lines[lines.length - 1] = trial;
+  }
+  const bw = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 32);
+  const bh = lines.length > 1 ? 58 : 40;
+  const bx = (view.w - bw) / 2, by = Math.max(150, view.h - 300);
   ctx.fillStyle = 'rgba(20,32,24,0.92)';
   ctx.strokeStyle = 'rgba(232,196,118,0.65)'; ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -4181,7 +4316,7 @@ function drawHint() {
   else ctx.rect(bx, by, bw, bh);
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#f2e8d2';
-  ctx.fillText(hint, bx + bw / 2, by + bh / 2);
+  lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + bh / 2 + (i - (lines.length - 1) / 2) * 18));
 }
 
 
@@ -5075,6 +5210,7 @@ function buildTowerPanel(t) {
   });
   mkBtn(`Vendre +${sellValue(t)}`, 'sell', false, () => { Sound.init(); sellTower(t); updateUI(); });
   mkBtn('Détails', 'info', false, () => showInfoModal(t.type));
+  mkBtn('✕ Fermer', 'info', false, () => { state.selectedExisting = null; updateUI(); });
 }
 
 function buildHeroPanel() {
@@ -5555,7 +5691,7 @@ canvas.addEventListener('pointermove', (ev) => {
   const startRelX = pointer.startX - rect.left;
   const joyZone = startRelX < view.w * 0.52;
   if (pointer.moved && (joyZone || joyPointerId === ev.pointerId) &&
-      !state.buildTile && !state.selectedExisting && !state.draft.active) {
+      !state.draft.active) {
     joyPointerId = ev.pointerId;
     const maxR = 56;
     const mag = Math.min(1, Math.max(0, (dist - 10) / maxR));
@@ -5600,6 +5736,10 @@ function tapFeedback(text) {
 }
 function handleTap(ev) {
   if (state.gameOver) return;
+  if (state.phase === 'assault' && (state.buildTile || state.selectedExisting || state.selectedHero)) {
+    state.buildTile = null; state.selectedExisting = null; state.selectedHero = false;
+    state.selectedTowerType = null; updateUI(); return;
+  }
   const p = getCanvasPos(ev);
   const tile = tileAtPointer(ev);
   state.focusTile = tile;
@@ -5677,9 +5817,7 @@ $('start-btn').addEventListener('click', () => { Sound.init(); state.buildTile =
 const buildClose = document.getElementById('build-close');
 if (buildClose) buildClose.addEventListener('click', () => { state.buildTile = null; state.selectedTowerType = null; updateUI(); });
 const modeBanner = document.getElementById('mode-banner');
-if (modeBanner) { modeBanner.style.pointerEvents = 'auto'; modeBanner.addEventListener('click', () => {
-  state.targetingPower = null; state.buildTile = null; state.selectedTowerType = null; state.selectedHero = false; updateUI();
-}); }
+if (modeBanner) modeBanner.style.pointerEvents = 'none'; // toast : ne bloque jamais le tactile
 document.querySelectorAll('.power-btn').forEach(btn => {
   btn.addEventListener('click', () => { Sound.init(); usePower(btn.dataset.power); updateUI(); });
 });
@@ -5708,6 +5846,10 @@ $('btn-mute').addEventListener('click', () => { Sound.init(); Sound.enabled = !S
 $('btn-info').addEventListener('click', () => { Sound.init(); showInfoModal(); });
 $('btn-level').addEventListener('click', () => { Sound.init(); showLevelModal(); });
 $('info-close').addEventListener('click', () => closeModal('info-modal'));
+for (const mid of ['info-modal','level-modal','achieve-modal','pause-modal']) {
+  const m = document.getElementById(mid);
+  if (m) m.addEventListener('click', ev => { if (ev.target === m) closeModal(mid); });
+}
 $('level-close').addEventListener('click', () => closeModal('level-modal'));
 
 function showZoomIndicator() {
@@ -6903,7 +7045,7 @@ function drawMinimapAndArrows() {
   if (state.phase !== 'assault' || state.gameOver) return;
   const lv = arenaLevel();
   const mw = 96, mh = Math.round(96 * lv.rows / lv.cols);
-  const x0 = 10, y0 = 142;
+  const x0 = Math.max(10, view.w - mw - 10), y0 = 142;
   ctx.save();
   ctx.fillStyle = 'rgba(10,20,14,0.78)';
   ctx.strokeStyle = 'rgba(232,196,118,0.55)'; ctx.lineWidth = 1.4;
@@ -6958,8 +7100,8 @@ function drawMinimapAndArrows() {
 function drawBossBar() {
   const boss = state.enemies.find(e => e.type === 'boss' && !e.dead);
   if (!boss) return;
-  const w = Math.min(view.w - 90, 420);
-  const x = (view.w - w) / 2, y = 76;
+  const w = Math.min(view.w * 0.52, 420);
+  const cx = view.w * 0.42, x = cx - w / 2, y = view.w > view.h ? 150 : 202;
   const ratio = Math.max(0, boss.hp / boss.maxHp);
   ctx.save();
   ctx.fillStyle = 'rgba(14,10,10,0.88)';
@@ -6979,14 +7121,14 @@ function drawBossBar() {
   ctx.fillStyle = '#ffe2cc';
   ctx.font = '800 12px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const vuln = boss.vulnerableUntil && state.time < boss.vulnerableUntil;
-  ctx.fillText(`♛ ${boss.giant ? 'GÉANT DU NOYAU' : 'BOSS'} · Phase ${boss.bossPhase || 1}${vuln ? ' · VULNÉRABLE !' : ''}`, view.w / 2, y + 8.5);
+  ctx.fillText(`♛ ${boss.giant ? 'GÉANT DU NOYAU' : 'BOSS'} · Phase ${boss.bossPhase || 1}${vuln ? ' · VULNÉRABLE !' : ''}`, cx, y + 8.5);
   ctx.restore();
 }
 function drawHeroHud() {
   const h = state.hero;
   if (!h || state.phase !== 'assault') return;
   // PV + XP du Gardien, bas-gauche au-dessus du joystick virtuel
-  const w = Math.min(190, view.w * 0.44), x = 12, y = view.w > view.h ? 54 : view.h - 104;
+  const w = Math.min(190, view.w * 0.44), x = 12, y = view.w > view.h ? 54 : Math.max(250, view.h - 170);
   ctx.save();
   ctx.fillStyle = 'rgba(10,20,14,0.82)';
   ctx.strokeStyle = 'rgba(232,196,118,0.5)'; ctx.lineWidth = 1.3;
