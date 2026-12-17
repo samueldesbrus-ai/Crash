@@ -33,10 +33,10 @@ const view = { w: 800, h: 500, dpr: 1 };
 const SAVE_KEY = 'noyau-td-save-v2';
 function freshPersist() {
   return { games:0, wins:0, kills:0, gold:0, bosses:0, elites:0, perfect:0,
-           bestCombo:0, ultTypes:[], endlessRecord:0 };
+           bestCombo:0, ultTypes:[], endlessRecord:0, bestiary:{}, dailyWins:0, dailyDoneDate:null };
 }
 function freshSettings() {
-  return { autoWave:false, reduceShake:false, largeText:false, highContrast:false };
+  return { autoWave:false, reduceShake:false, largeText:false, highContrast:false, autoAttack:false, cosmetic:0 };
 }
 function loadSave() {
   const blank = { unlocked:0, lastLevel:0, viewMode:null, stars:Array(15).fill(0),
@@ -97,20 +97,24 @@ let BASIS = { ax: TILE_W / 2, ay: TILE_H / 2, bx: -TILE_W / 2, by: TILE_H / 2 };
    une fois qu'il a choisi (retour Samuel : rotation accidentelle,
    impossible de revenir). */
 function effectiveViewMode() {
+  // Action directe : vue du dessus par défaut (joystick intuitif,
+  // télégraphes lisibles). L'iso reste basculable — le joystick y est
+  // converti dans la base iso, jouable mais diagonal ; elle sert
+  // surtout à admirer / construire.
   if (state.viewMode === 'top' || state.viewMode === 'iso') return state.viewMode;
-  return view.h > view.w * 1.12 ? 'top' : 'iso';
+  return 'top';
 }
 function setBasisForView() {
   PORTRAIT = effectiveViewMode() === 'top';
   BASIS = PORTRAIT
-    ? { ax: 0, ay: PORTRAIT_TILE, bx: PORTRAIT_TILE, by: 0 }
+    ? { ax: PORTRAIT_TILE, ay: 0, bx: 0, by: PORTRAIT_TILE }
     : { ax: TILE_W / 2, ay: TILE_H / 2, bx: -TILE_W / 2, by: TILE_H / 2 };
 }
 function setViewMode(mode, manual = true) {
   state.viewMode = manual ? mode : null;
   setBasisForView();
   invalidateBackdrop();
-  fitMapToScreen();
+  snapCameraToHero();
   saveProgress();
   state.uiDirty = true;
   updateUI();
@@ -162,22 +166,20 @@ function setupCanvas() {
 /* Cadrage : la carte entière tient dans le stage, sans zoom minimum
    arbitraire (un iPhone 390px exige ~0,42 sur le niveau 1). */
 function fitMapToScreen() {
-  const level = LEVELS[state.levelIdx];
-  const corners = [tileToIso(-0.5, -0.5), tileToIso(level.cols - 0.5, -0.5),
-                   tileToIso(level.cols - 0.5, level.rows - 0.5), tileToIso(-0.5, level.rows - 0.5)];
-  const xs = corners.map(c => c.x), ys = corners.map(c => c.y);
-  const mapW = Math.max(...xs) - Math.min(...xs);
-  // Iso : coins vides rognés. Portrait : carte exacte, aucun rognage.
-  const mapH = Math.max(...ys) - Math.min(...ys) - (PORTRAIT ? 0 : 44);
-  const zoom = Math.min((view.w - 36) / mapW, (view.h - 228) / mapH);
-  camera.targetZoom = Math.max(0.15, Math.min(1.15, zoom));
-  camera.zoom = camera.targetZoom;
-  const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
-  const cy = (Math.max(...ys) + Math.min(...ys)) / 2 - (PORTRAIT ? 6 : 14);
-  camera.targetPanX = -cx * camera.zoom - 16;
-  camera.targetPanY = -cy * camera.zoom - 4;
-  camera.panX = camera.targetPanX;
-  camera.panY = camera.targetPanY;
+  // Action directe : on ne cadre plus la carte entière (arène plus
+  // grande que l'écran), on centre sur le Gardien au zoom d'action.
+  // Nom conservé pour compatibilité (rotation, bouton recadrer).
+  if (state.hero) { snapCameraToHero(); return; }
+  const lv = LEVELS[state.levelIdx];
+  const c = tileToIso(lv.core.x, lv.core.y);
+  camera.zoom = camera.targetZoom = 0.9;
+  camera.panX = camera.targetPanX = -c.x * camera.zoom;
+  camera.panY = camera.targetPanY = -c.y * camera.zoom;
+  if (typeof clampCameraPan === 'function') {
+    const pan = clampCameraPan(camera.panX, camera.panY, camera.zoom);
+    camera.panX = camera.targetPanX = pan.panX;
+    camera.panY = camera.targetPanY = pan.panY;
+  }
   camera.userMoved = false;
 }
 
@@ -222,7 +224,7 @@ function sampleAtDistance(path, dist) {
   const a = samples[lo], b = samples[hi];
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angle: Math.atan2(b.y - a.y, b.x - a.x) };
 }
-function enemyPos(e) { return sampleAtDistance(e.path, e.d); }
+function enemyPos(e) { return { x: e.x, y: e.y, angle: e.angle || 0 }; }
 
 /* ---------- Vagues déterministes ----------
    Composition conçue par gabarits, ordre mélangé par un RNG seedé
@@ -323,8 +325,7 @@ function startWave() {
     earlyBonus = Math.min(40, 2 * (state.waveQueue.length + state.enemies.length));
     if (earlyBonus > 0) {
       state.gold += earlyBonus; state.totalGold += earlyBonus;
-      const mid = state.paths[0].samples[Math.floor(state.paths[0].samples.length / 2)];
-      spawnFloating(mid.x, mid.y, `+${earlyBonus} appel anticipé`, COL.goldHi, 15);
+      spawnFloating(state.core.x, state.core.y, `+${earlyBonus} appel anticipé`, COL.goldHi, 15);
     }
   }
   const wasActive = state.waveActive;
@@ -343,7 +344,7 @@ function startWave() {
   state.leaksThisWave = 0;
   state.perfectEligible = !wasActive;
   let t = state.time + 0.25;
-  const pathCount = state.paths.length;
+  const pathCount = (state.gates && state.gates.length) || state.paths.length;
   comp.forEach((type, i) => {
     state.waveQueue.push({ type, pathIdx: i % pathCount, at: t, hpMult,
       elite: elites[i] || null, giant: !!giants[i] });
@@ -351,12 +352,15 @@ function startWave() {
   });
   state.waveQueue.sort((a, b) => a.at - b.at);
   state.waveActive = true;
+  state.phase = 'assault';
+  state.buildMode = false;
+  state.buildTile = null;
   state.wave++;
   state.wavesLaunched++;
   const eliteCount = elites.filter(Boolean).length;
   const weatherTxt = state.weather !== 'calm' ? ` · ${WEATHERS[state.weather].icon} ${WEATHERS[state.weather].name}` : '';
   state.banner = { text: isEndless() ? `SANS FIN — VAGUE ${state.wave}` : `VAGUE ${state.wave}`,
-    sub: `${comp.length} ennemis${eliteCount ? ` · ★ ${eliteCount} élite${eliteCount>1?'s':''}` : ''}${weatherTxt}${earlyBonus ? ` · +${earlyBonus} or` : ''}`,
+    sub: `${comp.length} ennemis par ${pathCount} porte${pathCount>1?'s':''}${eliteCount ? ` · ★ ${eliteCount} élite${eliteCount>1?'s':''}` : ''}${weatherTxt}${earlyBonus ? ` · +${earlyBonus} or` : ''}`,
     start: state.realTime, duration: 1.5 };
   state.autoWaveAt = 0;
   state.uiDirty = true;
@@ -364,16 +368,30 @@ function startWave() {
 function spawnEnemy(type, pathIdx, hpMult, opts = {}) {
   const def = ENEMY_TYPES[type];
   const elite = opts.elite || null, giant = !!opts.giant;
-  const hpFactor = (elite ? 2.6 : 1) * (giant ? 2.3 : 1);
-  const e = { type, def, path: state.paths[pathIdx], pathIdx, hpMult,
-    hp: def.hp * hpMult * hpFactor, maxHp: def.hp * hpMult * hpFactor, d: 0,
+  // Boss en duel : moins de PV que sur l'ancien chemin (exposition
+  // plus courte), la difficulté vient des patterns, pas du sac à PV.
+  const hpFactor = (elite ? 2.6 : 1) * (giant ? 2.3 : 1) * (type === 'boss' ? 0.72 : 1);
+  const gates = state.gates && state.gates.length ? state.gates : [{ x: 0, y: 0 }];
+  const gateIdx = ((pathIdx % gates.length) + gates.length) % gates.length;
+  const gate = gates[gateIdx];
+  state.spawnCounter = (state.spawnCounter || 0) + 1;
+  const e = { type, def, path: state.paths[pathIdx % state.paths.length], pathIdx, gateIdx, hpMult,
+    x: opts.x !== undefined ? opts.x : gate.x + (hash(state.spawnCounter * 3.7, gateIdx * 9.1) - 0.5) * 0.7,
+    y: opts.y !== undefined ? opts.y : gate.y + (hash(gateIdx * 5.3, state.spawnCounter * 2.9) - 0.5) * 0.7,
+    angle: 0, role: opts.role || assignRole(type, state.spawnCounter),
+    hp: def.hp * hpMult * hpFactor, maxHp: def.hp * hpMult * hpFactor, d: 0, progress: 0,
     slowUntil: 0, slowFactor: 1, frostUntil: 0, frozenUntil: 0, stunUntil: 0, rootUntil: 0,
     poison: [], shield: (def.shield || 0) * hpMult * hpFactor, shieldMax: (def.shield || 0) * hpMult * hpFactor,
     lastDamageAt: -99, healCd: 1.2, phaseDone: false, phaseCount: 0,
+    atkCd: 0.4, windup: null, telegraph: null, patternIdx: 0, patternCd: 2.4, bossPhase: 1,
+    burnUntil: 0, burnDps: 0, vulnerableUntil: 0,
     elite, giant, rewardMult: (elite ? 3 : 1) * (giant ? 2.5 : 1),
     armorBonus: elite === 'armor' ? 5 : 0,
     speedMult: (elite === 'speed' ? 1.35 : 1) * (giant ? 0.82 : 1),
     dead: false, hitFlash: 0, age: 0, flying: !!def.flying };
+  e.angle = Math.atan2(state.core.y - e.y, state.core.x - e.x);
+  recordBestiary(type, false);
+  clampArena(e, 0.3);
   state.enemies.push(e);
   return e;
 }
@@ -461,7 +479,7 @@ function getTowerStats(t) {
   dmg *= B.dmgAll * (B.towerDmg[t.type] || 1);
   if (t.type === 'tesla') dmg *= B.chainMult;
   poisonDps *= B.poisonMult * B.dmgAll * (B.towerDmg[t.type] || 1);
-  range += B.rangeAdd;
+  range = range * 1.12 + B.rangeAdd; // échelle arène : soutien lisible autour du Noyau
   cd *= B.cdMult;
   const tile = state.specialTileMap[`${t.x},${t.y}`];
   if (tile === 'height') range *= 1.25;
@@ -526,7 +544,7 @@ function towerTargets(t, stats) {
     if (e.flying && (t.type === 'cannon' || t.type === 'frost' || t.type === 'druid')) continue;
     const pos = enemyPos(e);
     if (Math.hypot(t.x - pos.x, t.y - pos.y) > stats.range) continue;
-    inRange.push({ e, pos, progress: e.d / e.path.total });
+    inRange.push({ e, pos, progress: e.progress || 0 });
   }
   if (t.targetMode === 'strong') inRange.sort((a, b) => b.e.hp - a.e.hp);
   else if (t.targetMode === 'fast') inRange.sort((a, b) => b.e.def.speed - a.e.def.speed || b.progress - a.progress);
@@ -548,6 +566,8 @@ function applyPoison(e, dps, dur, maxStacks, owner) {
 function damageEnemy(e, rawDmg, opts = {}) {
   if (e.dead) return 0;
   let dmg = rawDmg;
+  // Fenêtre de vulnérabilité du boss après chaque pattern : ×1,6.
+  if (e.vulnerableUntil && state.time < e.vulnerableUntil) dmg *= 1.6;
   // Synergie Brise-glace : canon sur ennemi gelé/figé.
   const frozen = state.time < e.frostUntil || state.time < e.frozenUntil;
   if (opts.type === 'cannon' && frozen && !opts.noSynergy) {
@@ -592,8 +612,8 @@ function damageEnemy(e, rawDmg, opts = {}) {
     spawnParticles(pp.x, pp.y, '#ffb347', 24, 4, 0.18, 0.7, 'fire');
     addShake(0.35, 5); Sound.roar();
     for (let i = 0; i < 4; i++) {
-      const m = spawnEnemy(i % 2 ? 'fast' : 'swarm', e.pathIdx, e.hpMult);
-      m.d = Math.max(0, e.d - 0.7 - i * 0.45); m.age = 0.5;
+      const m = spawnEnemy(i % 2 ? 'fast' : 'swarm', e.gateIdx, e.hpMult);
+      placeEnemyNear(m, e, 1.2 + i * 0.35, i * 1.6); m.age = 0.5;
     }
   }
   // Boss géant : phases à 66 % et 33 % (escorte + accélération).
@@ -608,8 +628,8 @@ function damageEnemy(e, rawDmg, opts = {}) {
       spawnShockwave(pp.x, pp.y, '#ff8a5c', 3.0, 0.7);
       addShake(0.4, 6); Sound.roar();
       for (let i = 0; i < 3; i++) {
-        const m = spawnEnemy(i % 2 ? 'fast' : 'armored', e.pathIdx, e.hpMult);
-        m.d = Math.max(0, e.d - 0.8 - i * 0.5); m.age = 0.5;
+        const m = spawnEnemy(i % 2 ? 'fast' : 'armored', e.gateIdx, e.hpMult);
+        placeEnemyNear(m, e, 1.3 + i * 0.35, i * 2.1); m.age = 0.5;
       }
     }
   }
@@ -631,6 +651,7 @@ function killEnemy(e, owner) {
   state.gold += reward;
   state.totalGold += reward;
   state.totalKills++;
+  recordBestiary(e.type, true);
   if (owner) owner.kills++;
   if (state.persist) {
     state.persist.kills++; state.persist.gold += reward;
@@ -639,8 +660,14 @@ function killEnemy(e, owner) {
     if (e.elite) state.persist.elites++;
   }
   if (state.hero && (owner === state.hero ||
-      Math.hypot(pos.x - state.hero.x, pos.y - state.hero.y) <= 4.5))
-    gainHeroXp(e.type === 'boss' ? 14 : e.elite ? 5 : 1);
+      Math.hypot(pos.x - state.hero.x, pos.y - state.hero.y) <= 5.5))
+    gainHeroXp(e.type === 'boss' ? 16 : e.elite ? 5 : 1);
+  if (state.hero && !state.hero.dead) {
+    state.hero.ultCharge = Math.min(100, state.hero.ultCharge +
+      (e.type === 'boss' ? 42 : e.elite ? 14 : 6.5) * (state.hero.ultRate || 1));
+    if (owner === state.hero && state.hero.vampirism)
+      state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + state.hero.vampirism);
+  }
   if (state.combo > 0 && state.combo % 10 === 0)
     spawnFloating(pos.x, pos.y, `Combo ×${state.combo}`, COL.goldHi, 14);
   evaluateAchievements();
@@ -654,8 +681,8 @@ function killEnemy(e, owner) {
     spawnParticles(pos.x, pos.y, '#c8a8e8', 18, 3.4, 0.16, 0.55, 'spore');
     spawnFloating(pos.x, pos.y, 'Il éclate !', '#c8b0e8', 13);
     for (let i = 0; i < 3; i++) {
-      const m = spawnEnemy('mini', e.pathIdx, e.hpMult);
-      m.d = Math.max(0, e.d + (i - 1) * 0.22); m.age = 0.4;
+      const m = spawnEnemy('mini', e.gateIdx, e.hpMult);
+      placeEnemyNear(m, e, 0.55, i * 2.1); m.age = 0.4;
     }
   }
   spawnFloating(pos.x, pos.y, '+' + reward, COL.gold, boss ? 21 : 13);
@@ -752,7 +779,7 @@ function usePower(id, gx, gy) {
       const pp = enemyPos(e);
       spawnParticles(pp.x, pp.y, '#bfeaf2', 4, 1.6, 0.14, 0.6, 'ice');
     }
-    const mid = state.paths[0].samples[Math.floor(state.paths[0].samples.length / 2)];
+    const mid = state.core;
     spawnShockwave(mid.x, mid.y, '#98e0d8', 7, 0.8);
     spawnFloating(mid.x, mid.y, 'NOVA DE GEL !', '#98e0d8', 20);
     Sound.nova();
@@ -762,7 +789,7 @@ function usePower(id, gx, gy) {
     consume();
     state.overchargeUntil = state.time + def.duration;
     for (const t of state.towers) spawnParticles(t.x, t.y, '#d8f098', 8, 2, 0.13, 0.7, 'spore');
-    const mid = state.paths[0].samples[Math.floor(state.paths[0].samples.length / 2)];
+    const mid = state.core;
     spawnFloating(mid.x, mid.y, 'SURCHARGE !', '#b8d488', 20);
     Sound.blessing();
     return true;
@@ -829,6 +856,13 @@ function getDraftChoices(levelIdx, wave, count) {
   const rng = mulberry32(7000 + levelIdx * 911 + wave * 137);
   const pool = [...DRAFT_POOL];
   const choices = [];
+  // Au moins un don Gardien par draft : le build du héros se construit.
+  const heroPool = pool.filter(c => c.hero);
+  if (heroPool.length && n >= 2) {
+    const hc = heroPool[Math.floor(rng() * heroPool.length)];
+    choices.push(hc);
+    pool.splice(pool.indexOf(hc), 1);
+  }
   while (choices.length < n && pool.length) {
     // Les rares sont moins probables : on tire avec poids.
     let total = 0;
@@ -894,7 +928,7 @@ function applyRelic(choice) {
     case 'stoneheart': state.lives += 6; state.gold = Math.max(60, state.gold - 80); break;
     case 'merchant': mods.towerCostMult = 0.8; mods.enemySpeedMult = 1.12; break;
     case 'library': mods.draftCards = 4; mods.powerCdMult = 1.3; break;
-    case 'hourglass': mods.powerCdMult = 0.65; mods.waveSizeMult = 1.2; break;
+    case 'hourglass': mods.powerCdMult = 0.65; mods.waveSizeMult = 1.12; break;
     case 'magnet': mods.goldMult = 1.35; mods.towerCostMult = 1.1; break;
     case 'guardian': mods.heroDmgMult = 1.6; mods.heroCdMult = 0.6; state.lives = Math.max(1, state.lives - 2); break;
     case 'forge': mods.ultCdMult = 0.65; mods.upgradeCostMult = 0.85; mods.enemyHpMult = 1.08; break;
@@ -936,20 +970,26 @@ function showRelicModal() {
 
 /* ---------- Héros : le Gardien du Noyau ---------- */
 function freshHero() {
-  const end = state.paths.length ? state.paths[0].samples[state.paths[0].samples.length - 1] : { x: 7, y: 5 };
-  const lvl = LEVELS[state.levelIdx];
-  const x = Math.max(0.4, Math.min(lvl.cols - 0.6, end.x - 1.1));
-  const y = Math.max(0.4, Math.min(lvl.rows - 0.6, end.y));
-  return { x, y, tx: x, ty: y, homeX: x, homeY: y, hp: 150, maxHp: 150,
-    level: 1, xp: 0, xpNext: 20, dmg: 11, range: 2.25, cd: 0.72, attackCd: 0,
-    speed: 2.7, cdMult: 1, kills: 0, dead: false, respawnAt: 0,
-    angle: Math.PI, walkPhase: 0, moving: false, attackAnim: 0, hitFlash: 0 };
+  const lv = LEVELS[state.levelIdx];
+  const x = lv.core.x, y = lv.core.y + 1.9;
+  return { x, y, tx: x, ty: y, homeX: x, homeY: y, hp: 185, maxHp: 185,
+    level: 1, xp: 0, xpNext: 16, dmg: 16, range: 1.6, cd: 0.32, attackCd: 0,
+    speed: 3.7, cdMult: 1, kills: 0, dead: false, respawnAt: 0,
+    angle: -Math.PI / 2, walkPhase: 0, moving: false, attackAnim: 0, hitFlash: 0,
+    vx: 0, vy: 0, comboStep: 0, comboWindowUntil: 0, attackQueued: false,
+    dashCd: 2.1, dashCharges: 1, dashMax: 1, dashRecharge: 0, dashT: 0,
+    dashDirX: 0, dashDirY: -1, iframeUntil: 0, ultCharge: 0, ultRate: 1,
+    fireLance: false, frostAura: false, vampirism: 0, ondeMult: 1, ondeArea: 1,
+    autoTarget: false };
 }
 function moveHero(gx, gy) {
+  // Compatibilité (bot, anciens tests) : destination à pied. Le jeu
+  // réel se joue au joystick ; dès que le joystick bouge, il gagne.
   const h = state.hero; if (!h || h.dead) return false;
   const lvl = LEVELS[state.levelIdx];
-  h.tx = Math.max(0.3, Math.min(lvl.cols - 0.7, gx));
-  h.ty = Math.max(0.3, Math.min(lvl.rows - 0.7, gy));
+  h.tx = Math.max(0.3, Math.min(lvl.cols - 1.3, gx));
+  h.ty = Math.max(0.3, Math.min(lvl.rows - 1.3, gy));
+  h.autoTarget = true;
   state.uiDirty = true;
   return true;
 }
@@ -958,9 +998,8 @@ function gainHeroXp(amount) {
   h.xp += amount;
   while (h.xp >= h.xpNext) {
     h.xp -= h.xpNext; h.level++;
-    h.xpNext = 20 + h.level * 14;
-    h.dmg *= 1.22; h.maxHp += 26; h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.45);
-    h.range += 0.08;
+    h.xpNext = 16 + h.level * 11;
+    h.dmg *= 1.19; h.maxHp += 24; h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.5);
     spawnFloating(h.x, h.y, `GARDIEN NIVEAU ${h.level} !`, COL.goldHi, 16);
     spawnShockwave(h.x, h.y, COL.gold, 1.8, 0.55);
     spawnParticles(h.x, h.y, COL.goldHi, 18, 2.6, 0.14, 0.7, 'spark');
@@ -974,19 +1013,24 @@ function useHeroAbility(consume) {
   if (consume) consume();
   const def = POWERS.hero;
   const mods = state.relicMods || freshRelicMods();
+  const area = def.area * (h.ondeArea || 1);
   let hit = 0;
   for (const e of [...state.enemies]) {
     if (e.dead) continue;
-    const pos = enemyPos(e);
-    if (Math.hypot(pos.x - h.x, pos.y - h.y) <= def.area) {
-      damageEnemy(e, def.damage * (1 + (h.level - 1) * 0.18) * mods.heroDmgMult,
+    if (Math.hypot(e.x - h.x, e.y - h.y) <= area) {
+      damageEnemy(e, def.damage * (h.ondeMult || 1) * (1 + (h.level - 1) * 0.18) * mods.heroDmgMult,
         { owner: h, type: 'hero', pierceArmor: true });
-      e.d = Math.max(0, e.d - (e.type === 'boss' ? 0.25 : 0.9));
+      if (!e.dead && !e.flying) {
+        const ang = Math.atan2(e.y - h.y, e.x - h.x);
+        const kb = e.type === 'boss' ? 0.25 : 1.0;
+        e.x += Math.cos(ang) * kb; e.y += Math.sin(ang) * kb; clampArena(e, 0.3);
+        e.windup = null; // l'onde interrompt les attaques préparées
+      }
       hit++;
     }
   }
   state.rally = { x: h.x, y: h.y, until: state.time + 6 };
-  spawnShockwave(h.x, h.y, COL.goldHi, def.area, 0.6);
+  spawnShockwave(h.x, h.y, COL.goldHi, area, 0.6);
   spawnParticles(h.x, h.y, COL.goldHi, 26, 4, 0.16, 0.6, 'spark');
   spawnFloating(h.x, h.y, 'ONDE DU GARDIEN !', COL.goldHi, 17);
   addShake(0.25, 4); Sound.roar();
@@ -994,65 +1038,8 @@ function useHeroAbility(consume) {
   state.uiDirty = true;
   return true;
 }
-function updateHero(scaled) {
-  const h = state.hero; if (!h) return;
-  if (h.hitFlash > 0) h.hitFlash -= scaled;
-  if (h.attackAnim > 0) h.attackAnim -= scaled * 3.2;
-  if (h.dead) {
-    if (state.time >= h.respawnAt) {
-      h.dead = false; h.hp = h.maxHp; h.x = h.homeX; h.y = h.homeY; h.tx = h.x; h.ty = h.y;
-      spawnFloating(h.x, h.y, 'LE GARDIEN REVIENT !', COL.goldHi, 15);
-      spawnShockwave(h.x, h.y, COL.gold, 1.8, 0.55);
-      Sound.blessing(); state.uiDirty = true;
-    }
-    return;
-  }
-  const dx = h.tx - h.x, dy = h.ty - h.y, dist = Math.hypot(dx, dy);
-  h.moving = dist > 0.08;
-  if (h.moving) {
-    const step = Math.min(dist, h.speed * scaled);
-    h.x += dx / dist * step; h.y += dy / dist * step;
-    h.angle = Math.atan2(dy, dx);
-    h.walkPhase += scaled * 9;
-  }
-  h.attackCd -= scaled;
-  if (h.attackCd <= 0) {
-    let best = null, bestScore = -1;
-    for (const e of state.enemies) {
-      if (e.dead) continue;
-      const pos = enemyPos(e);
-      const d = Math.hypot(pos.x - h.x, pos.y - h.y);
-      if (d > h.range) continue;
-      const score = e.d / e.path.total;
-      if (score > bestScore) { bestScore = score; best = { e, pos }; }
-    }
-    if (best) {
-      const mods = state.relicMods || freshRelicMods();
-      h.angle = Math.atan2(best.pos.y - h.y, best.pos.x - h.x);
-      h.attackAnim = 1; h.attackCd = h.cd;
-      const dealt = damageEnemy(best.e, h.dmg * mods.heroDmgMult,
-        { owner: h, type: 'hero', pierceArmor: h.level >= 3 });
-      spawnParticles(best.pos.x, best.pos.y, '#ffd98a', 5, 2.2, 0.11, 0.3, 'spark');
-      if (h.level >= 3) for (const e2 of [...state.enemies]) {
-        if (e2 === best.e || e2.dead) continue;
-        const p2 = enemyPos(e2);
-        if (Math.hypot(p2.x - best.pos.x, p2.y - best.pos.y) <= 0.75)
-          damageEnemy(e2, h.dmg * 0.45 * mods.heroDmgMult, { owner: h, type: 'hero' });
-      }
-      void dealt;
-    } else h.attackCd = 0.08;
-  }
-}
-function damageHero(amount) {
-  const h = state.hero; if (!h || h.dead) return;
-  h.hp -= amount; h.hitFlash = 0.15;
-  if (h.hp <= 0) {
-    h.hp = 0; h.dead = true; h.respawnAt = state.time + 12;
-    spawnFloating(h.x, h.y, 'LE GARDIEN EST TOMBÉ ! Retour dans 12 s', COL.heartHi, 15);
-    spawnParticles(h.x, h.y, COL.goldHi, 24, 3.4, 0.16, 0.8, 'soul');
-    addShake(0.3, 5); Sound.defeat(); state.uiDirty = true;
-  }
-}
+function updateHero(scaled) { updateHeroAction(scaled); }
+function damageHero(amount) { return damageHeroAction(amount); }
 
 /* ---------- Ultimes ---------- */
 function recordUlt(id, damage) {
@@ -1117,7 +1104,7 @@ function triggerUltimate(t, st) {
       break; }
     case 'sniper_line': {
       if (!inRange.length) return false;
-      const primary = [...inRange].sort((a,b)=>b.e.d-a.e.d)[0];
+      const primary = [...inRange].sort((a,b)=>(b.e.progress||0)-(a.e.progress||0))[0];
       const dx = primary.pos.x - t.x, dy = primary.pos.y - t.y;
       const len = Math.hypot(dx,dy) || 1, ux = dx/len, uy = dy/len;
       for (const e of [...state.enemies]) {
@@ -1322,10 +1309,7 @@ function update(dt) {
   state.realTime += dt;
   updateFx(dt);
   if (state.slowmoT > 0) { state.slowmoT -= dt; dt *= state.slowmoScale; }
-  const k = 1 - Math.pow(0.001, dt * 8);
-  camera.zoom += (camera.targetZoom - camera.zoom) * k;
-  camera.panX += (camera.targetPanX - camera.panX) * k;
-  camera.panY += (camera.targetPanY - camera.panY) * k;
+  updateCamera(dt);
 
   if (state.banner && state.realTime - state.banner.start > state.banner.duration) state.banner = null;
   if (state.gameOver || state.paused || state.draft.active) return;
@@ -1358,7 +1342,7 @@ function update(dt) {
   if (levelBiome(state.levelIdx) === 'snow') {
     state.gustT -= scaled;
     if (state.gustT <= 0) { state.gust = !state.gust; state.gustT = state.gust ? 4 : 9;
-      if (state.gust) { const mid = state.paths[0].samples[Math.floor(state.paths[0].samples.length/2)];
+      if (state.gust) { const mid = state.core;
         spawnFloating(mid.x, mid.y, 'Rafale de vent !', '#d8ecf4', 13); } }
   } else state.gust = false;
   // Éruptions volcaniques sur le chemin (télégraphiées par l'anneau qui pulse).
@@ -1377,106 +1361,7 @@ function update(dt) {
       Sound.meteor();
     }
   }
-  // Blizzard éternel : aura passive des Gel ultimes voie 0.
-  const blizzards = state.towers.filter(t => t.type==='frost' && t.level>=4 && t.pathIdx===0)
-    .map(t => ({ t, st: getTowerStats(t) }));
-
-  for (const e of [...state.enemies]) {
-    if (e.dead) continue;
-    e.age += scaled;
-    if (e.elite === 'regen' && e.hp < e.maxHp)
-      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.012 * scaled);
-    // Poison empilé (traverse armure et bouclier).
-    if (e.poison.length) {
-      e.poison = e.poison.filter(pp => pp.until > state.time);
-      const dps = e.poison.reduce((sum, pp) => sum + pp.dps, 0);
-      if (dps > 0) {
-        const owner = e.poison[0].owner;
-        damageEnemy(e, dps * scaled, { pierceArmor: true, ignoreShield: true, type: 'poison', owner });
-        if (e.dead) continue;
-        if (Math.random() < scaled * 2.2) { const pp = enemyPos(e); spawnParticles(pp.x, pp.y, '#a8d84a', 1, 0.5, 0.1, 0.5, 'spore'); }
-      }
-    }
-    // Bouclier : régénération après 4 s sans dégât.
-    if (e.shieldMax > 0 && e.shield < e.shieldMax && state.time - e.lastDamageAt > 4)
-      e.shield = Math.min(e.shieldMax, e.shield + e.shieldMax * 0.22 * scaled);
-    // Soigneur : pulsation de soin aux alliés proches, pas lui-même.
-    if (e.type === 'healer') {
-      e.healCd -= scaled;
-      if (e.healCd <= 0) {
-        e.healCd = 2.2;
-        const pos = enemyPos(e);
-        let healedAny = 0;
-        for (const a of state.enemies) {
-          if (a === e || a.dead || a.hp >= a.maxHp) continue;
-          const ap = enemyPos(a);
-          if (Math.hypot(ap.x - pos.x, ap.y - pos.y) > 2.2) continue;
-          const amount = Math.min(a.maxHp - a.hp, 14 * e.hpMult);
-          a.hp += amount; healedAny += amount;
-          spawnParticles(ap.x, ap.y, '#8fe8a8', 3, 0.8, 0.11, 0.6, 'spore');
-          spawnFloating(ap.x, ap.y, '+' + Math.round(amount), '#8fe8a8', 11);
-        }
-        if (healedAny > 0) {
-          state.stats.healed += healedAny; state.stats.lastHeal = healedAny;
-          spawnShockwave(pos.x, pos.y, '#5fae7a', 2.2, 0.55);
-        }
-      }
-    }
-    let sp = e.def.speed * (e.speedMult || 1);
-    const modsE = state.relicMods || freshRelicMods();
-    sp *= modsE.enemySpeedMult;
-    if (state.weather === 'moon') sp *= 1.15;
-    if (state.weather === 'wind' && e.flying) sp *= 1.10;
-    if (state.gust && e.flying) sp *= 0.82;
-    if (!e.flying) for (const zone of state.biomeZones) {
-      const pp0 = enemyPos(e);
-      if (Math.hypot(pp0.x - zone.x, pp0.y - zone.y) <= zone.r) { sp *= zone.slow; break; }
-    }
-    for (const bz of blizzards) {
-      const pp1 = enemyPos(e);
-      if (!e.flying && Math.hypot(pp1.x - bz.t.x, pp1.y - bz.t.y) <= bz.st.range) {
-        if (e.elite !== 'frostImmune') sp *= 0.72;
-        damageEnemy(e, bz.st.dmg * 0.55 * scaled, { owner: bz.t, type:'frost' });
-        if (e.dead) break;
-        if (!bz.t._blizzardCounted) { bz.t._blizzardCounted = true; recordUlt('frost_blizzard', 0); }
-      }
-    }
-    if (e.dead) continue;
-    // Le Gardien bloque le passage : les ennemis au sol le combattent.
-    if (state.hero && !state.hero.dead && !e.flying) {
-      const pp2 = enemyPos(e);
-      if (Math.hypot(pp2.x - state.hero.x, pp2.y - state.hero.y) <= 0.85) {
-        sp *= 0.32;
-        const dps = e.type==='boss' ? 26 : e.type==='armored' ? 11 : e.type==='shielded' ? 10 :
-          e.type==='splitter' ? 8 : e.type==='healer' ? 4 : 5;
-        damageHero(dps * (e.elite ? 1.6 : 1) * scaled);
-      }
-    }
-    if (state.time < e.rootUntil) sp = 0;
-    else if (state.time < e.frozenUntil && e.elite !== 'frostImmune') sp *= 0.12;
-    else if (state.time < e.stunUntil) sp = 0;
-    else if (state.time < e.slowUntil && e.elite !== 'frostImmune') sp *= e.slowFactor;
-    if (e.poison.length) sp *= 0.88;
-    e.d += sp * scaled;
-    if (e.hitFlash > 0) e.hitFlash -= scaled;
-    if (e.d >= e.path.total) {
-      e.dead = true;
-      state.leaksThisWave++;
-      if (state.challenge) state.challenge.leaked = true;
-      state.combo = 0; state.comboTimer = 0;
-      state.lives -= e.def.leak;
-      const end = e.path.samples[e.path.samples.length - 1];
-      spawnParticles(end.x, end.y, COL.heart, e.def.leak >= 5 ? 30 : 16, 3.4, 0.2, 0.7, 'heart');
-      spawnParticles(end.x, end.y, '#7a1f1f', 8, 2, 0.22, 0.8, 'smoke');
-      spawnShockwave(end.x, end.y, COL.heart, e.def.leak >= 5 ? 2.1 : 1.5, 0.5);
-      spawnFloating(end.x, end.y, '-' + e.def.leak + ' ♥', COL.heartHi, e.def.leak >= 5 ? 24 : 18);
-      state.vignette = Math.min(1, state.vignette + (e.def.leak >= 5 ? 0.95 : 0.55));
-      addShake(e.def.leak >= 5 ? 0.4 : 0.2, e.def.leak >= 5 ? 5.5 : 3);
-      pulseStat('lives-stat', 'shake');
-      Sound.leak();
-      state.uiDirty = true;
-    }
-  }
+  updateEnemiesAction(scaled);
   state.enemies = state.enemies.filter(e => !e.dead);
 
   for (const t of state.towers) {
@@ -1619,6 +1504,8 @@ function update(dt) {
   // suivante n'a été lancée par anticipation entre-temps.
   if (state.waveActive && state.waveQueue.length === 0 && state.enemies.length === 0) {
     state.waveActive = false;
+    state.phase = 'build';
+    state.buildMode = false;
     if (state.lives > 0 && (isEndless() || state.wave < 10)) {
       let bonus = 25 + state.wave * 4;
       const interest = state.bonuses ? Math.min(35, Math.floor(state.gold * state.bonuses.interest)) : 0;
@@ -1629,7 +1516,7 @@ function update(dt) {
         bonus += perfectBonus;
         state.perfectWaves++;
         if (state.persist) state.persist.perfect++;
-        const midP = state.paths[0].samples[Math.floor(state.paths[0].samples.length / 2)];
+        const midP = state.core;
         spawnFloating(midP.x, midP.y - 1, `Vague parfaite +${perfectBonus} or`, COL.goldHi, 17);
         dramaticSlowmo(0.3, 0.6);
         spawnParticles(midP.x, midP.y, COL.goldHi, 18, 3.4, 0.15, 0.8, 'spark');
@@ -1639,7 +1526,7 @@ function update(dt) {
       }
       state.gold += bonus; state.totalGold += bonus;
       if (state.persist) state.persist.gold += bonus;
-      const mid = state.paths[0].samples[Math.floor(state.paths[0].samples.length / 2)];
+      const mid = state.core;
       spawnFloating(mid.x, mid.y, '+' + bonus + ' or' + (interest ? ' (intérêt)' : ''), COL.gold, 19);
       state.uiDirty = true;
       saveProgress();
@@ -1675,6 +1562,7 @@ function update(dt) {
         : chDef.id === 'no_leak' ? !ch.leaked : false;
       if (ok) { state.challengeWon = true; state.challengeDone[state.levelIdx] = true; }
     }
+    checkDailyOnWin();
     if (state.relic.chosen) unlockAchievement('relic_win');
     if (state.levelIdx === 14) unlockAchievement('campaign');
     evaluateAchievements();

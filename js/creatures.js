@@ -34,6 +34,17 @@ function drawEnemy(e, pos) {
     }
   }
 
+  // Sprite individuel si disponible (repli vectoriel sinon).
+  // L'ombre, les auras et les flashes restent gérés par le moteur.
+  if (drawSprite(spriteForEnemy(e), x, ground.y + 3, r * 3.1, r * 3.6, flip < 0)) {
+    if (e.hitFlash > 0) {
+      ctx.save(); ctx.globalAlpha = Math.min(0.55, e.hitFlash * 5);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(x, y - r * 0.7, r * 1.05, r * 1.25, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    return;
+  }
   const spawnScale = Math.min(1, e.age * 4);
   const bounce = spawnScale < 1 ? 1 + 0.25 * Math.sin(spawnScale * Math.PI) : 1;
   const bob = e.flying ? Math.sin(t * 6 + e.age * 4) * 2.2

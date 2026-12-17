@@ -7,10 +7,10 @@ function showTitle() {
     const stars = state.stars.reduce((a, b) => a + b, 0);
     prog.textContent = state.unlocked > 0 || stars > 0
       ? `Niveau ${Math.min(state.levelIdx + 1, 15)} · ★ ${stars}/45 · record Sans fin : vague ${state.persist ? state.persist.endlessRecord : 0}`
-      : '15 niveaux · 6 tours · un Gardien';
+      : 'Incarne le Gardien · 15 arènes · 6 tours de soutien';
   }
   const play = document.getElementById('title-play');
-  if (play) play.textContent = state.unlocked > 0 ? `Continuer — niveau ${Math.min(state.levelIdx + 1, 15)}` : 'Commencer la défense';
+  if (play) play.textContent = state.unlocked > 0 ? `Continuer — niveau ${Math.min(state.levelIdx + 1, 15)}` : 'Incarner le Gardien';
   openModal('title-modal');
 }
 function closeTitle() {
@@ -56,8 +56,7 @@ function onStageResize() {
   const nowPortrait = view.h > view.w;
   // Rotation de l'appareil : on recadre toujours (le joueur ne perd
   // pas la carte), mais un choix de vue manuel n'est jamais écrasé.
-  if (nowPortrait !== lastStagePortrait) { lastStagePortrait = nowPortrait; fitMapToScreen(); }
-  else if (!camera.userMoved) fitMapToScreen();
+  if (nowPortrait !== lastStagePortrait) { lastStagePortrait = nowPortrait; snapCameraToHero(); }
   state.uiDirty = true;
 }
 new ResizeObserver(() => {
@@ -93,6 +92,11 @@ window.__NOYAU__ = { state, camera, view, TOWERS, ENEMY_TYPES, LEVELS, POWERS, S
   getWaveComposition, getTowerStats, canPlace, update, render, updateUI,
   tileToScreen, screenToTile, fitMapToScreen, setupCanvas, damageEnemy,
   showTitle, closeTitle, dramaticSlowmo, syncBodyClasses,
+  heroAttack, heroDash, heroUlt, setHeroMove, damageCore, setupArena,
+  assignRole, enemyTarget, bossPattern, SPRITES, spriteReady, loadSpriteAssets,
+  actionZoom, snapCameraToHero, clampCameraPan, arenaCameraBounds, CAMERA_MARGIN_TILES,
+  HERO_DRAFTS, COSMETICS, currentCosmetic, cycleCosmetic,
+  dailyChallenge, counterHintFor, checkNearMiss,
   isPortrait: () => PORTRAIT, tilePx: () => (PORTRAIT ? PORTRAIT_TILE : TILE_W) * camera.zoom,
   toggleViewMode, setViewMode, effectiveViewMode, onStageResize, spawnExplosion, spawnCoins, spawnEnemy,
   FX_CAPS, backdropInfo: () => state.backdropInfo };

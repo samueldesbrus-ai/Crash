@@ -8,19 +8,28 @@ function render() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, view.w, view.h);
 
+  // Backdrop dans les deux vues : c'est lui qui remplit l'écran
+  // au-delà des bords de l'arène (lisière forêt/brume du biome,
+  // pré-rendue en canvas tampon : 2 drawImage/frame). Sans lui, la
+  // vue Dessus montrait un grand fond uni quand le Gardien longeait
+  // un bord (retour Samuel, capture 01). Couche arrière seulement :
+  // rien ne masque le Gardien près du bord sud.
   drawBackdropLayer('back');
   applyCamera();
   drawTerrain();
+  drawArenaGround();
   drawBiomeZones();
   drawSpecialTiles();
-  drawPaths();
   drawLavaVents();
   drawMeteorTelegraphs();
+  drawTelegraphs();
+  drawGates();
 
   // Tri de profondeur commun : décor, tours, ennemis, projectiles, particules.
   const drawList = [];
   const level = LEVELS[state.levelIdx];
-  for (const d of level.decor || []) drawList.push({ depth: tileToIso(d.x, d.y).y, draw: () => drawDecorItem(d) });
+  for (const d of allDecor()) drawList.push({ depth: tileToIso(d.x, d.y).y, draw: () => drawDecorItem(d) });
+  if (state.core) drawList.push({ depth: tileToIso(state.core.x, state.core.y).y, draw: () => drawCore() });
   for (const t of state.towers) drawList.push({ depth: tileToIso(t.x, t.y).y, draw: () => drawTower(t) });
   for (const e of state.enemies) {
     const pos = enemyPos(e);
@@ -30,18 +39,21 @@ function render() {
   for (const p of state.projectiles) drawList.push({ depth: tileToIso(p.gx, p.gy).y + 2, draw: () => drawProjectile(p) });
   for (const pa of state.particles) drawList.push({ depth: tileToIso(pa.gx, pa.gy).y + 4, draw: () => drawParticle(pa) });
   drawList.sort((a, b) => a.depth - b.depth);
-  for (const item of drawList) item.draw();
+  for (const item of drawList) item.draw(); // décor/ennemis hors écran : coût borné par l'arène
   drawArcs();
   drawShockwaves();
   drawMistAndFireflies();
-  drawSpawnExitMarkers();
-  drawBackdropLayer('front');
+  // Pas de couche forêt « front » en action : elle masquait le
+  // Gardien près du bord sud. La lisibilité prime (retour Samuel).
 
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   drawDayCycle();
   drawWeatherFx();
   drawCoins();
   drawComboHud();
+  drawMinimapAndArrows();
+  drawBossBar();
+  drawHeroHud();
   drawHealthBars();
   drawFloatingTexts();
   drawVignette();
@@ -265,7 +277,7 @@ function backdropKey() {
 }
 function backdropGeometry() {
   const level = LEVELS[state.levelIdx];
-  const ext = PORTRAIT ? 7 : 13;
+  const ext = PORTRAIT ? 5 : 8;
   const gx0 = -ext, gy0 = -ext, gx1 = level.cols - 1 + ext, gy1 = level.rows - 1 + ext;
   const corners = [tileToIso(gx0 - 0.5, gy0 - 0.5), tileToIso(gx1 + 0.5, gy0 - 0.5),
                    tileToIso(gx1 + 0.5, gy1 + 0.5), tileToIso(gx0 - 0.5, gy1 + 0.5)];
@@ -282,16 +294,12 @@ function distToSegment(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
 }
 function pathExtensions() {
+  // Clairières devant les portes d'apparition.
   const segs = [];
-  for (const path of state.paths) {
-    const s = path.samples;
-    const a = s[0], b = s[Math.min(8, s.length - 1)];
-    const c = s[s.length - 1], d = s[Math.max(0, s.length - 9)];
-    const norm = (vx, vy) => { const l = Math.hypot(vx, vy) || 1; return [vx / l, vy / l]; };
-    const [ix, iy] = norm(a.x - b.x, a.y - b.y);
-    const [ox, oy] = norm(c.x - d.x, c.y - d.y);
-    segs.push({ x0: a.x + ix * 4.5, y0: a.y + iy * 4.5, x1: a.x, y1: a.y });
-    segs.push({ x0: c.x, y0: c.y, x1: c.x + ox * 4.5, y1: c.y + oy * 4.5 });
+  for (const g of state.gates || []) {
+    const dx = g.x - state.core.x, dy = g.y - state.core.y;
+    const l = Math.hypot(dx, dy) || 1;
+    segs.push({ x0: g.x + dx / l * 4.5, y0: g.y + dy / l * 4.5, x1: g.x, y1: g.y });
   }
   return segs;
 }
@@ -453,6 +461,27 @@ function drawBackdrop(c, layer) {
     else { drawBackdropTree(c, it.x, it.y, it.scale, it.seed, dark); trees++; }
   }
   if (layer === 'back') {
+    // Teinte de biome sur la lisière (le terrain opaque, dessiné
+    // ensuite, recouvre l'intérieur de l'arène : seul l'extérieur
+    // est teinté). Mouchetures déterministes : neige, braises,
+    // spores, éclats — pré-rendues dans le tampon, zéro coût/frame.
+    const biomeFx = {
+      snow:    { wash: 'rgba(190,216,232,0.20)', dot: 'rgba(240,248,252,0.75)' },
+      volcano: { wash: 'rgba(96,32,20,0.24)',    dot: 'rgba(255,138,60,0.80)' },
+      core:    { wash: 'rgba(38,34,84,0.26)',    dot: 'rgba(140,220,240,0.75)' },
+      swamp:   { wash: 'rgba(18,64,58,0.22)',    dot: 'rgba(170,240,190,0.65)' },
+      ruins:   { wash: 'rgba(122,96,52,0.18)',   dot: 'rgba(232,204,140,0.60)' },
+    }[levelBiome(state.levelIdx)];
+    if (biomeFx) {
+      c.fillStyle = biomeFx.wash;
+      c.fillRect(geo.minX, geo.minY, geo.maxX - geo.minX, geo.maxY - geo.minY);
+      c.fillStyle = biomeFx.dot;
+      for (let i = 0; i < 130; i++) {
+        const px = geo.minX + hash(i * 3.7, state.levelIdx * 9 + 1) * (geo.maxX - geo.minX);
+        const py = geo.minY + hash(i * 5.3, 7) * (geo.maxY - geo.minY);
+        c.beginPath(); c.arc(px, py, 1.1 + hash(i, 11) * 1.8, 0, Math.PI * 2); c.fill();
+      }
+    }
     // Brume de lisière.
     for (let i = 0; i < 14; i++) {
       const gx = geo.gx0 + hash(i * 7, state.levelIdx) * (geo.gx1 - geo.gx0);
@@ -465,8 +494,19 @@ function drawBackdrop(c, layer) {
   }
 }
 function drawEdgeForest(c, w, h) {
+  // Forêt profonde plein écran, sous le backdrop : visible seulement
+  // là où l'arène+lisière ne couvre pas l'écran (coins du losange
+  // iso, zoom dézoomé). Canopée dérivée du thème du niveau (neige
+  // pâle, volcan brun-rouge, cœur ardoise…) + brume : elle se lit
+  // comme de la forêt dans la brume, pas comme un fond uni.
+  // Pré-rendue une fois dans le tampon `edge` (voir buildBackdropCache).
   const theme = LEVEL_THEMES[state.levelIdx];
-  c.fillStyle = `rgb(${theme.deep[0]},${theme.deep[1]},${theme.deep[2]})`;
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const shades = [mix(theme.deep, theme.ground, 0.22),
+                  mix(theme.deep, theme.ground, 0.42),
+                  mix(theme.deep, theme.ground, 0.62)];
+  const rgb = col => `rgb(${col[0]},${col[1]},${col[2]})`;
+  c.fillStyle = rgb(theme.deep);
   c.fillRect(0, 0, w, h);
   const step = 44;
   for (let y = -step; y < h + step; y += step * 0.72) {
@@ -475,11 +515,32 @@ function drawEdgeForest(c, w, h) {
       const jy = y + (hash(x * 1.1, y * 0.6) - 0.5) * 16;
       const r = 24 + hash(x, y * 2) * 15;
       const shade = hash(x * 3, y * 5);
-      c.fillStyle = shade > 0.66 ? 'rgb(38,80,42)' : shade > 0.33 ? 'rgb(30,68,36)' : 'rgb(24,56,32)';
+      c.fillStyle = rgb(shades[shade > 0.66 ? 2 : shade > 0.33 ? 1 : 0]);
       c.beginPath(); c.arc(jx, jy, r, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgba(120,170,100,0.20)';
+      const hi = mix(theme.ground, [235, 245, 225], 0.35);
+      c.fillStyle = `rgba(${hi[0]},${hi[1]},${hi[2]},0.16)`;
       c.beginPath(); c.arc(jx - r * 0.3, jy - r * 0.35, r * 0.42, 0, Math.PI * 2); c.fill();
     }
+  }
+  // Mouchetures de biome + nappes de brume.
+  const dot = { snow: 'rgba(240,248,252,0.8)', volcano: 'rgba(255,138,60,0.85)',
+                core: 'rgba(140,220,240,0.8)', swamp: 'rgba(170,240,190,0.7)',
+                ruins: 'rgba(232,204,140,0.65)' }[levelBiome(state.levelIdx)];
+  if (dot) {
+    c.fillStyle = dot;
+    for (let i = 0; i < 90; i++) {
+      c.beginPath();
+      c.arc(hash(i * 7.1, 3) * w, hash(i * 3.9, state.levelIdx + 5) * h,
+            1 + hash(i, 13) * 1.7, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    c.fillStyle = 'rgba(212,230,218,0.06)';
+    c.beginPath();
+    c.ellipse(hash(i * 11, 2) * w, hash(i * 5, 9) * h,
+              90 + hash(i, 4) * 90, 20 + hash(i, 6) * 16, 0, 0, Math.PI * 2);
+    c.fill();
   }
 }
 function buildBackdropCache() {
@@ -545,10 +606,16 @@ function drawBackdropLayer(layer) {
 
 function drawTerrain() {
   const level = LEVELS[state.levelIdx];
+  // Culling caméra : l'arène est plus grande que l'écran.
+  const c1 = screenToTile(-90, -90), c2 = screenToTile(view.w + 90, view.h + 90);
+  const c3 = screenToTile(view.w + 90, -90), c4 = screenToTile(-90, view.h + 90);
+  const minX = Math.min(c1.x, c2.x, c3.x, c4.x) - 1, maxX = Math.max(c1.x, c2.x, c3.x, c4.x) + 1;
+  const minY = Math.min(c1.y, c2.y, c3.y, c4.y) - 1, maxY = Math.max(c1.y, c2.y, c3.y, c4.y) + 1;
   for (const t of state.terrain) {
+    if (t.x < minX || t.x > maxX || t.y < minY || t.y > maxY) continue;
     const iso = tileToIso(t.x, t.y);
     const checker = 0; // plus de damier : le sol est organique
-    const v = (t.n - 0.5) * 22 + (t.n2 - 0.5) * 12 + checker;
+    const v = (t.n - 0.5) * 11 + (t.n2 - 0.5) * 6 + checker;
     const themeG = (LEVEL_THEMES[state.levelIdx] || LEVEL_THEMES[0]).ground;
     const r = Math.max(16, Math.min(235, themeG[0] + v));
     const g = Math.max(16, Math.min(235, themeG[1] + v));
@@ -580,6 +647,21 @@ function drawTerrain() {
     }
   }
 
+  // Texture terrain peinte (asset) en voile, teintée par le biome
+  if (spriteReady('terrain-grass') && ctx.createPattern) {
+    try {
+      const pat = ctx.createPattern(SPRITES.images['terrain-grass'], 'repeat');
+      if (pat) {
+        ctx.save();
+        ctx.globalAlpha = 0.34;
+        ctx.fillStyle = pat;
+        const tl = tileToIso(minX, minY), br = tileToIso(maxX, maxY);
+        ctx.fillRect(Math.min(tl.x, br.x) - 60, Math.min(tl.y, br.y) - 60,
+          Math.abs(br.x - tl.x) + 120, Math.abs(br.y - tl.y) + 120);
+        ctx.restore();
+      }
+    } catch (e) {}
+  }
   // Bordure de carte
   const corners = [tileToIso(-0.5, -0.5), tileToIso(level.cols - 0.5, -0.5),
                    tileToIso(level.cols - 0.5, level.rows - 0.5), tileToIso(-0.5, level.rows - 0.5)];
@@ -646,78 +728,13 @@ function drawRangeCircle(gx, gy, range, color) {
 }
 
 /* Chemin dessiné en pixels iso (c'était le bug critique de la v2 d'origine). */
-function drawPaths() {
-  for (const path of state.paths) {
-    const pts = path.samples.map(s => tileToIso(s.x, s.y));
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const trace = () => {
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    };
-    const biomeP = levelBiome(state.levelIdx);
-    const pathCols = biomeP === 'snow' ? ['#8aa4b4','#c8d8e2','#eef6fa']
-      : biomeP === 'volcano' ? ['#2c1e1a','#4c3428','#7a4a30']
-      : biomeP === 'swamp' ? ['#2e4638','#5c6e44','#7d8f58']
-      : biomeP === 'ruins' ? ['#4c4c42','#8a8878','#b0ae9c']
-      : biomeP === 'core' ? ['#241e34','#463c5c','#6a5c8c']
-      : [rgb(COL.pathEdge), rgb(COL.pathBase), rgb(COL.pathLight)];
-    ctx.strokeStyle = pathCols[0]; ctx.lineWidth = TILE_W * 0.52; trace(); ctx.stroke();
-    ctx.strokeStyle = pathCols[1]; ctx.lineWidth = TILE_W * 0.42; trace(); ctx.stroke();
-    ctx.strokeStyle = pathCols[2]; ctx.lineWidth = TILE_W * 0.16; trace(); ctx.stroke();
-    ctx.strokeStyle = rgba(COL.pathDark, 0.5); ctx.lineWidth = TILE_W * 0.22;
-    ctx.setLineDash([TILE_W * 0.3, TILE_W * 0.7]); trace(); ctx.stroke(); ctx.setLineDash([]);
-    // Cailloux
-    for (let i = 6; i < path.samples.length - 6; i += 7) {
-      const s = path.samples[i], prev = path.samples[i - 1], next = path.samples[i + 1];
-      const tx = next.x - prev.x, ty = next.y - prev.y, len = Math.hypot(tx, ty) || 1;
-      const px = -ty / len, py = tx / len;
-      const offset = Math.sin(i * 1.7) * 0.16;
-      const iso = tileToIso(s.x + px * offset, s.y + py * offset);
-      const r = 2.4 + Math.abs(Math.sin(i * 2.3)) * 2.2;
-      ctx.fillStyle = rgba(COL.pathDark, 0.85);
-      ctx.beginPath(); ctx.ellipse(iso.x, iso.y, r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    // Touffes d'herbe sur les bords
-    for (let i = 4; i < path.samples.length - 4; i += 5) {
-      const s = path.samples[i], prev = path.samples[i - 1], next = path.samples[i + 1];
-      const tx = next.x - prev.x, ty = next.y - prev.y, len = Math.hypot(tx, ty) || 1;
-      const px = -ty / len, py = tx / len;
-      for (const side of [-1, 1]) {
-        const iso = tileToIso(s.x + px * side * 0.42, s.y + py * side * 0.42);
-        ctx.strokeStyle = `rgba(130,175,90,${0.55 + Math.abs(Math.sin(i * 3)) * 0.35})`;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(iso.x, iso.y); ctx.lineTo(iso.x - 3, iso.y - 6);
-        ctx.moveTo(iso.x, iso.y); ctx.lineTo(iso.x + 1, iso.y - 8);
-        ctx.moveTo(iso.x, iso.y); ctx.lineTo(iso.x + 4, iso.y - 5);
-        ctx.stroke();
-      }
-    }
-  }
-}
-
-function drawSpawnExitMarkers() {
-  for (const path of state.paths) {
-    const start = path.samples[0], end = path.samples[path.samples.length - 1];
-    const si = tileToIso(start.x, start.y), ei = tileToIso(end.x, end.y);
-    const pulse = 0.75 + Math.sin(state.realTime * 3) * 0.25;
-    ctx.fillStyle = `rgba(224,80,80,${0.5 * pulse})`;
-    ctx.beginPath(); ctx.ellipse(si.x, si.y, 13, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = `rgba(244,196,84,${0.55 * pulse})`;
-    ctx.beginPath(); ctx.ellipse(ei.x, ei.y, 13, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = COL.heartHi;
-    ctx.beginPath(); ctx.moveTo(si.x, si.y - 16); ctx.lineTo(si.x + 6, si.y - 6); ctx.lineTo(si.x - 6, si.y - 6);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = COL.gold;
-    ctx.beginPath(); ctx.moveTo(ei.x, ei.y - 18); ctx.lineTo(ei.x + 7, ei.y - 8); ctx.lineTo(ei.x - 7, ei.y - 8);
-    ctx.closePath(); ctx.fill();
-  }
-}
-
-/* Décor en pixels iso (arbres ~58px de haut, lisibles). */
+function drawPaths() { /* remplacé par drawArenaGround/drawGates (action directe) */ }
+function drawSpawnExitMarkers() { /* remplacé par drawArenaGround/drawGates (action directe) */ }
 function drawDecorItem(d) {
   const iso = tileToIso(d.x, d.y);
+  const spriteName = { tree:'decor-tree', pine:'decor-pine', rock:'decor-rock', bush:'decor-bush',
+    pool:'terrain-water', lava:'terrain-lava', pillar:'decor-pillar', crystal:'decor-crystal' }[d.type];
+  if (spriteName && drawSprite(spriteName, iso.x, iso.y + 4, d.type === 'pool' || d.type === 'lava' ? 62 : 74, d.type === 'pool' || d.type === 'lava' ? 40 : 92, false)) return;
   const n = hash(d.x, d.y);
   const scale = 0.85 + n * 0.35;
   if (d.type === 'tree') drawTree(iso.x, iso.y, scale, n);
@@ -842,6 +859,13 @@ function drawTower(t) {
 
   const spawnScale = Math.min(1, t.age * 4);
   const bounce = spawnScale < 1 ? 1 + 0.3 * Math.sin(spawnScale * Math.PI) : 1;
+  if (drawSprite(spriteForTower(t), x, y + 4, 76 * bounce, 96 * bounce, false)) {
+    // Anneau d'ultime + niveau par-dessus le sprite
+    if (t.level >= 4) groundEllipse(t.x, t.y, 0.62, 'rgba(246,220,154,0.85)', 2.4);
+    ctx.fillStyle = COL.goldHi; ctx.font = 'bold 11px ui-sans-serif, system-ui'; ctx.textAlign = 'center';
+    if (t.level > 1) ctx.fillText('★'.repeat(t.level - 1), x, y - 92 * bounce);
+    return;
+  }
   ctx.save(); ctx.translate(x, y); ctx.scale(bounce * 1.18, bounce * 1.18);
 
   ctx.fillStyle = '#39434a'; ctx.strokeStyle = COL.outline; ctx.lineWidth = 2;
@@ -1010,6 +1034,14 @@ function drawProjectile(p) {
 
   const dirIso = tileToIso(p.dirX || 1, p.dirY || 0);
   const ang = Math.atan2(dirIso.y, dirIso.x);
+  const projSprite = { archer:'weapon-arrow', cannon:'weapon-shell', frost:'weapon-frost-shard',
+    sniper:'weapon-arrow', druid:'weapon-spores', tesla:'weapon-lightning' }[p.type];
+  if (projSprite && spriteReady(projSprite)) {
+    ctx.save(); ctx.translate(iso.x, iso.y); ctx.rotate(ang);
+    drawSprite(projSprite, 0, 10, 34, 20, false);
+    ctx.restore();
+    return;
+  }
 
   if (p.type === 'sniper') {
     // Tracer lumineux
@@ -1240,14 +1272,11 @@ function drawHero() {
   const flip = dirIso.x < 0 ? -1 : 1;
   const walk = h.moving ? Math.sin(h.walkPhase) : 0;
   const bob = h.moving ? Math.abs(Math.cos(h.walkPhase)) * 2.4 : Math.sin(state.realTime * 2) * 0.8;
-  // Destination + sélection
-  if (state.selectedHero) {
-    drawRangeCircle(h.x, h.y, h.range, 'rgba(255,217,138,0.75)');
-    const dest = tileToIso(h.tx, h.ty);
-    ctx.strokeStyle = COL.goldHi; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.ellipse(dest.x, dest.y, 13, 6, 0, 0, Math.PI*2); ctx.stroke();
-    ctx.fillStyle = COL.goldHi; ctx.font = 'bold 12px ui-sans-serif, system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('▼', dest.x, dest.y - 10);
+  // Portée du combo quand on inspecte le Gardien
+  if (state.selectedHero) drawRangeCircle(h.x, h.y, 1.7, 'rgba(255,217,138,0.75)');
+  // I-frames du dash : anneau clair
+  if (state.time < h.iframeUntil) {
+    groundEllipse(h.x, h.y, 0.62, 'rgba(255,246,218,0.9)', 2.6);
   }
   if (state.rally && state.time < state.rally.until) {
     const pulse = 0.5 + Math.sin(state.realTime * 5) * 0.5;
@@ -1256,13 +1285,20 @@ function drawHero() {
   }
   ctx.fillStyle = 'rgba(0,0,0,0.42)';
   ctx.beginPath(); ctx.ellipse(x + 3, y + 3, 16, 6.5, 0, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,217,138,0.9)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = currentCosmetic().aura; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(x, y + 2, 15, 6.5, 0, 0, Math.PI*2); ctx.stroke();
-  ctx.save(); ctx.translate(x, y - bob); ctx.scale(flip * 1.22, 1.22);
+  if (drawSprite(spriteForHero(h), x, y + 3 - bob, 72, 92, flip < 0)) {
+    const bw2 = 38, ratio2 = Math.max(0, h.hp / h.maxHp);
+    ctx.fillStyle = 'rgba(8,14,10,0.85)'; ctx.fillRect(x - bw2/2 - 1, y - 102, bw2 + 2, 6);
+    ctx.fillStyle = ratio2 > 0.35 ? '#8fd45c' : '#e05050';
+    ctx.fillRect(x - bw2/2, y - 101, bw2 * ratio2, 4);
+    return;
+  }
+  ctx.save(); ctx.translate(x, y - bob); ctx.scale(flip * 1.34, 1.34);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // Cape
   const capeWave = Math.sin(state.realTime * 3.2 + h.walkPhase * 0.4) * 3;
-  ctx.fillStyle = '#7a2e3a'; ctx.strokeStyle = COL.outline; ctx.lineWidth = 1.8;
+  ctx.fillStyle = currentCosmetic().cape; ctx.strokeStyle = COL.outline; ctx.lineWidth = 1.8;
   ctx.beginPath(); ctx.moveTo(-4, -34); ctx.quadraticCurveTo(-17, -22 + capeWave, -14, -2);
   ctx.quadraticCurveTo(-7, -7, -3, -3); ctx.closePath(); ctx.fill(); ctx.stroke();
   // Jambes en marche
@@ -1371,7 +1407,7 @@ function drawWeatherFx() {
   }
 }
 function drawComboHud() {
-  let y = 142;
+  let y = state.phase === 'assault' ? 226 : 142;
   if (state.combo >= 5) {
     const mult = 1 + Math.min(0.36, Math.floor(state.combo / 5) * 0.06);
     const label = `COMBO ×${state.combo} · or ×${mult.toFixed(1).replace('.', ',')}`;
@@ -1444,7 +1480,7 @@ function drawBanner() {
   if (elapsed < 0.3) { alpha = elapsed / 0.3; yOff = (1 - elapsed / 0.3) * -30; }
   else if (elapsed < total - 0.4) { alpha = 1; yOff = 0; }
   else { alpha = 1 - (elapsed - (total - 0.4)) / 0.4; yOff = ((elapsed - (total - 0.4)) / 0.4) * -30; }
-  const cx = view.w / 2, cy = Math.max(190, view.h * 0.3) + yOff;
+  const cx = view.w / 2, cy = Math.max(150, view.h * 0.24) + yOff;
   ctx.save(); ctx.globalAlpha = alpha;
   ctx.fillStyle = 'rgba(14,26,19,0.9)'; ctx.strokeStyle = 'rgba(232,196,118,0.8)'; ctx.lineWidth = 1.5;
   const bw = Math.min(view.w - 40, 280), bh = 80;

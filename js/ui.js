@@ -13,13 +13,16 @@ function syncBodyClasses() {
     b.classList.toggle('sheet-build', !!state.buildTile && !state.selectedExisting && !state.selectedHero);
     b.classList.toggle('sheet-tower', !!(state.selectedExisting || state.selectedHero));
     b.classList.toggle('wave-active', !!state.waveActive);
+    b.classList.toggle('phase-build', state.phase !== 'assault');
+    b.classList.toggle('phase-assault', state.phase === 'assault');
+    b.classList.toggle('build-mode', !!state.buildMode);
     b.classList.toggle('targeting', !!state.targetingPower);
   } catch (e) {}
   const banner = document.getElementById('mode-banner');
   if (banner && banner.classList) {
     let txt = '';
     if (state.targetingPower === 'meteor') txt = '☄ Météore : touche la zone à frapper · ✕ pour annuler';
-    else if (state.selectedHero) txt = '♞ Gardien : touche sa destination';
+    else if (state.buildMode) txt = '⚒ Construction rapide : touche une case libre ou une tour';
     else if (state.buildTile) txt = 'Choisis la tour à construire sur cette case';
     else if (state.selectedTowerType) txt = `${TOWERS[state.selectedTowerType].name} : touche une case libre`;
     if (banner.textContent !== txt) banner.textContent = txt;
@@ -95,10 +98,10 @@ function updateUI() {
   } else if (state.waveActive) {
     const bonus = Math.min(40, 2 * (state.waveQueue.length + state.enemies.length));
     startBtn.disabled = false;
-    startBtn.innerHTML = `Vague ${state.wave + 1} en avance<small>+${bonus} or</small>`;
+    startBtn.innerHTML = `Assaut ${state.wave + 1} en avance<small>+${bonus} or</small>`;
   } else {
     startBtn.disabled = false;
-    startBtn.innerHTML = `▶ Vague ${state.wave + 1}`;
+    startBtn.innerHTML = `▶ Lancer l'assaut ${state.wave + 1}`;
   }
 
   if (state.selectedHero && state.hero) {
@@ -128,16 +131,17 @@ function updateUI() {
       const giantN = (compData.giants || []).filter(Boolean).length;
       const wNext = getWeather(state.levelIdx, state.wave);
       setText('wave-label', state.waveActive
-        ? `Vague ${state.wave} · ${remaining} restant${remaining > 1 ? 's' : ''}`
-        : isEndless() ? `Sans fin · Vague ${state.wave + 1}`
-        : `${LEVELS[state.levelIdx].name} · Vague ${state.wave + 1}/10`);
+        ? `⚔ Assaut ${state.wave} · ${remaining} restant${remaining > 1 ? 's' : ''}`
+        : isEndless() ? `⚒ Construction · Sans fin, assaut ${state.wave + 1}`
+        : `⚒ Construction · ${LEVELS[state.levelIdx].name}, assaut ${state.wave + 1}/10`);
       $('wave-preview').innerHTML =
         (wNext !== 'calm' ? `<span class="prev-chip" style="background:#b8d4e4" title="${WEATHERS[wNext].desc}">${WEATHERS[wNext].icon} ${WEATHERS[wNext].name}</span>` : '') +
         (eliteN ? `<span class="prev-chip" style="background:#f4c454">★ ${eliteN} élite${eliteN>1?'s':''}</span>` : '') +
         (giantN ? `<span class="prev-chip" style="background:#ff8a5c">♛ Boss géant</span>` : '') +
         Object.keys(counts)
         .map(type => `<span class="prev-chip" style="background:${ENEMY_TYPES[type].color}">${counts[type]}× ${ENEMY_TYPES[type].name}</span>`)
-        .join('');
+        .join('') +
+        (counterHintFor(comp) ? `<span class="prev-chip" style="background:#f6dc9a">⚔ ${counterHintFor(comp)}</span>` : '');
     }
   }
 
@@ -154,6 +158,7 @@ function updateUI() {
     autoBtn.textContent = on ? 'Vagues auto : oui' : 'Vagues auto : non';
     autoBtn.classList.toggle('active', on);
   }
+  if (typeof updateCombatUI === 'function') updateCombatUI();
   setText('btn-speed', state.speed + '×');
   const pauseBtn = $('btn-pause');
   if (pauseBtn) { pauseBtn.textContent = state.paused ? '▶ Reprendre' : '⏸ Pause';
@@ -220,7 +225,7 @@ function buildHeroPanel() {
   setText('tower-name', `♞ Gardien du Noyau — Niv.${h.level}`);
   setText('tower-stats', h.dead
     ? `Tombé au combat · retour dans ${Math.max(0, Math.ceil(h.respawnAt - state.time))} s au Noyau`
-    : `PV ${Math.ceil(h.hp)}/${h.maxHp} · Dégâts ${h.dmg.toFixed(0)} · Portée ${h.range.toFixed(1)} · XP ${h.xp}/${h.xpNext} · ${h.kills} kills`);
+    : `PV ${Math.ceil(h.hp)}/${h.maxHp} · Combo ${h.dmg.toFixed(0)} dégâts · Ultime ${Math.floor(h.ultCharge)}% · XP ${h.xp}/${h.xpNext} · ${h.kills} kills`);
   const actions = $('tower-actions');
   actions.innerHTML = '';
   const mkBtn = (html, cls, disabled, onClick) => {
@@ -231,8 +236,8 @@ function buildHeroPanel() {
   const left = powerCooldownLeft('hero');
   mkBtn(left > 0 ? `Onde du Gardien (${Math.ceil(left)} s)` : 'Onde du Gardien !',
     'upgrade', left > 0 || h.dead, () => { Sound.init(); usePower('hero'); updateUI(); });
-  mkBtn('Touche la carte pour le déplacer', 'info', false, () => {
-    tapFeedback('Gardien : touche sa destination sur la carte'); updateUI(); });
+  mkBtn('Joystick pouce gauche · boutons pouce droit', 'info', false, () => {
+    tapFeedback('Joystick à gauche, Attaque/Dash/Onde/Ultime à droite'); updateUI(); });
   mkBtn('Fermer', 'info', false, () => { state.selectedHero = false; updateUI(); });
 }
 function showOverlay(won) {
@@ -286,7 +291,7 @@ function closeModal(id) {
 }
 function showInfoModal(focusTower) {
   $('info-title').textContent = 'Aide — tours et ennemis';
-  let html = '<p>Pose des tours le long du chemin de terre. Les ennemis entrent par le marqueur rouge et visent le marqueur doré. Lance la vague suivante en avance pour un bonus d\'or. Pince ou glisse pour zoomer et déplacer la carte. Le bouton « Vue » bascule entre vue du dessus et vue isométrique (choix mémorisé). Le jour décline au fil des vagues : crépuscule puis nuit à lucioles.</p>';
+  let html = '<p><strong>Tu incarnes le Gardien.</strong> Phase Construction (calme) : pose et améliore tes tours de soutien autour du Noyau-cristal, au centre de l\'arène. Phase Assaut : les créatures entrent par les portes rouges — environ 40 % te chassent (anneau rouge), les autres foncent sur le Noyau. Joystick flottant pouce gauche, boutons pouce droit : Attaque (combo de lance en 3 temps), Dash (esquive invincible un instant), Onde, Ultime chargé par les éliminations. Les zones rouges au sol télégraphient les attaques : sors-en ou dash à travers. Pendant l\'assaut, le bouton ⚒ ouvre la construction rapide. Le bouton « Vue » bascule Dessus/Iso (Dessus recommandé en action).</p>';
   html += '<h4>Pouvoirs actifs</h4>';
   for (const id of Object.keys(POWERS)) { const pw = POWERS[id];
     html += `<div class="enemy-row"><span><strong>${pw.name}</strong> (niveau ${pw.unlockLevel + 1}, recharge ${pw.cooldown} s) — ${pw.desc}</span></div>`; }
@@ -295,9 +300,9 @@ function showInfoModal(focusTower) {
   html += '<h4>Tuiles spéciales</h4>';
   for (const k of Object.keys(SPECIAL_TILES)) { const st2 = SPECIAL_TILES[k];
     html += `<div class="enemy-row"><span><strong>${st2.icon} ${st2.name}</strong> — ${st2.desc} Touche la case pour la voir.</span></div>`; }
-  html += '<h4>Dons de la forêt</h4><p>Après chaque vague repoussée (sauf la 10e), choisis 1 bonus parmi 3 cartes : dégâts, or, vie, portée, cadence, recharge des pouvoirs, intérêt, chaîne, poison… Les dons se cumulent pour le niveau et s\'affichent sous la carte. Les cartes violettes sont rares et plus fortes.</p>';
+  html += '<h4>Dons de la forêt</h4><p>Après chaque assaut repoussé (sauf le 10e), choisis 1 bonus parmi 3 cartes — toujours au moins un don du Gardien : dégâts, or, vie, portée, cadence, lance de feu, dash fantôme, aura de gel, vampirisme… Les dons se cumulent pour le niveau et s\'affichent sous la carte. Les cartes violettes sont rares et plus fortes.</p>';
   html += '<h4>Étoiles</h4><p>Victoire avec au moins 80 % de tes vies : 3 étoiles. Au moins 50 % : 2 étoiles. Sinon 1 étoile. Elles sont sauvegardées et visibles au choix du niveau.</p>';
-  html += '<h4>Le Gardien du Noyau</h4><p>Ton héros : touche-le puis touche sa destination (ou glisse-le). Il combat au corps à corps, bloque les ennemis au sol, gagne des niveaux et des dons de draft. S\'il tombe, il réapparaît au Noyau après 12 s. Son bouton ♞ déclenche l\'Onde du Gardien : dégâts, recul, et ralliement des tours proches.</p>';
+  html += '<h4>Le Gardien du Noyau</h4><p>C\'est toi. Combo de lance en 3 temps (le 3e projette), dash à i-frames, Onde qui repousse et rallie les tours, Ultime « Jugement du Noyau » chargé par les éliminations. Tu bloques les fonceurs au sol. Si tu tombes : retour au Noyau après 7 s, −30 or, ultime à moitié vidé. Le draft mélange dons de tours et dons du Gardien (lance de feu, dash fantôme, aura de gel, vampirisme…). Les boss se battent en duel : charge, onde en anneau (reste au centre ou sors du cercle), pluie de feu, invocation — après chaque pattern, ils sont VULNÉRABLES (×1,6 dégâts).</p>';
   html += '<h4>Reliques et défis</h4><p>Au début de chaque niveau, choisis 1 relique parmi 3 : un modificateur qui change la partie (or contre vies, tours moins chères mais ennemis plus rapides, draft à 4 cartes…). Chaque niveau a aussi un défi optionnel (sans pouvoir, sans vendre, 6 tours max, sans fuite) qui rapporte une étoile bonus.</p>';
   html += '<h4>Ultimes</h4><p>Chaque voie de spécialisation a un palier 3 ultime (tour niveau 4) : pluie de flèches, obus sismique, blizzard permanent, tir transperçant, tempête qui frappe toute la carte, racines de l\'arbre ancien… Anneau doré et runes en orbite.</p>';
   html += '<h4>Élites et météo</h4><p>Dès le niveau 5, des ennemis élites à aura dorée (★) : PV et butin majorés, un trait (régénération, vitesse, cuirasse, immunité gel ou poison). La météo de chaque vague est annoncée dans l\'aperçu : pluie (Tesla renforcée), vent portant (Archer/Sniper renforcés), brouillard (portées réduites, butin +30 %), pleine lune (ennemis rapides, butin +40 %).</p>';
@@ -371,7 +376,12 @@ function showAchievementsModal() {
     `Parties : <strong>${P.games}</strong> · Victoires : <strong>${P.wins}</strong><br>` +
     `Éliminations : <strong>${P.kills}</strong> · Or gagné : <strong>${P.gold}</strong><br>` +
     `Boss vaincus : <strong>${P.bosses}</strong> · Élites : <strong>${P.elites}</strong> · Vagues parfaites : <strong>${P.perfect}</strong><br>` +
-    `Meilleur combo : <strong>×${P.bestCombo}</strong> · Record Sans fin : <strong>vague ${P.endlessRecord}</strong> · Ultimes découverts : <strong>${(P.ultTypes||[]).length}/12</strong>`;
+    `Meilleur combo : <strong>×${P.bestCombo}</strong> · Record Sans fin : <strong>vague ${P.endlessRecord}</strong> · Ultimes découverts : <strong>${(P.ultTypes||[]).length}/12</strong><br>` +
+    `Défi du jour : <strong>${dailyChallenge().name}</strong> · réussis : <strong>${P.dailyWins || 0}</strong><br>` +
+    `Bestiaire : ` + Object.keys(ENEMY_TYPES).map(t => {
+      const b = (P.bestiary || {})[t];
+      return b && b.seen ? `${ENEMY_TYPES[t].name} ×${b.kills}` : `<span style="opacity:.45">${ENEMY_TYPES[t].name} ?</span>`;
+    }).join(' · ');
   const list = document.getElementById('achieve-list');
   if (list) {
     list.innerHTML = '';
@@ -402,21 +412,29 @@ function showPauseModal() {
     st.autoWave = !st.autoWave;
     if (st.autoWave && !state.waveActive && !state.gameOver) state.autoWaveAt = state.time + 2.5;
     saveProgress(); showPauseModal(); updateUI(); });
+  mk(`Attaque automatique : ${st.autoAttack ? 'oui' : 'non'}`, st.autoAttack, () => {
+    st.autoAttack = !st.autoAttack; saveProgress(); showPauseModal(); updateUI(); });
   mk(`Réduire les tremblements : ${st.reduceShake ? 'oui' : 'non'}`, st.reduceShake, () => {
     st.reduceShake = !st.reduceShake; saveProgress(); showPauseModal(); });
   mk(`Texte plus grand : ${st.largeText ? 'oui' : 'non'}`, st.largeText, () => {
     st.largeText = !st.largeText; applySettings(); saveProgress(); showPauseModal(); });
   mk(`Contraste renforcé : ${st.highContrast ? 'oui' : 'non'}`, st.highContrast, () => {
     st.highContrast = !st.highContrast; applySettings(); saveProgress(); showPauseModal(); });
-  mk('★ Succès et statistiques', false, () => { closeModal('pause-modal'); showAchievementsModal(); });
+  mk(`♞ Apparence du Gardien : ${currentCosmetic().name}`, false, () => {
+    const c = cycleCosmetic();
+    tapFeedback(`Apparence : ${c.name}`);
+    showPauseModal(); updateUI(); });
+  mk(`☀ Défi du jour : ${dailyChallenge().name}${state.persist && state.persist.dailyDoneDate === dailyChallenge().date ? ' ✓' : ''}`, false, () => {
+    tapFeedback('Défi du jour : ' + dailyChallenge().name); updateUI(); });
+  mk('★ Succès, bestiaire et statistiques', false, () => { closeModal('pause-modal'); showAchievementsModal(); });
   mk('↻ Recommencer le niveau', false, () => { closeModal('pause-modal'); initLevel(state.levelIdx, { showRelic: true }); });
   mk('▦ Quitter vers les niveaux', false, () => { closeModal('pause-modal'); showLevelModal(); });
   openModal('pause-modal');
 }
 const TUTORIAL = [
-  { icon:'♣', title:'Bienvenue dans Noyau', body:'Pose des tours le long du chemin de terre : les créatures entrent par le marqueur rouge et visent le Noyau doré. Touche une case libre : la feuille de construction s\'ouvre, choisis ta tour, elle se pose aussitôt. Lance la vague quand tu es prêt — ou en avance, pour un bonus d\'or.' },
-  { icon:'♞', title:'Le Gardien et les dons', body:'Ton héros, le Gardien du Noyau, se déplace au doigt et combat au corps à corps. Au début de chaque niveau, choisis une relique. Après chaque vague repoussée, choisis un don parmi 3 cartes. Les tuiles spéciales ▲ ✦ ⌂ renforcent la tour posée dessus.' },
-  { icon:'★', title:'Ultimes, élites, météo', body:'Chaque spécialisation mène à un ultime spectaculaire. Surveille l\'aperçu de vague : élites dorées, pluie, vent, brouillard, pleine lune. Enchaîne les éliminations pour le combo, vise la vague parfaite, et débloque le mode Sans fin après le niveau 10. Bonne défense !' },
+  { icon:'♞', title:'Tu es le Gardien', body:'Le Noyau-cristal brille au centre de l\'arène. D\'abord la Construction, au calme : touche une case libre près du Noyau, choisis une tour de soutien, elle se pose aussitôt. Puis lance l\'assaut quand tu es prêt — ou en avance, pour un bonus d\'or.' },
+  { icon:'⚔', title:'Joystick, combo, dash', body:'Pendant l\'assaut : joystick flottant sous ton pouce gauche, boutons sous le pouce droit. Attaque enchaîne un combo de lance en 3 temps, Dash te rend invincible un instant. Les zones rouges au sol annoncent les frappes ennemies : sors-en ! Environ 40 % des créatures te chassent, les autres foncent sur le Noyau.' },
+  { icon:'★', title:'Dons, boss, ultime', body:'Après chaque assaut repoussé, choisis un don : tours ou Gardien (lance de feu, dash fantôme, aura de gel…). Ton Ultime se charge en éliminant. Les boss se battent en duel à patterns télégraphiés, puis deviennent VULNÉRABLES : c\'est le moment de frapper. Bonne défense !' },
 ];
 function showTutorial(step) {
   state.tutorialStep = step;
@@ -581,12 +599,12 @@ function initLevel(idx, opts = {}) {
       state.lavaVents.push({ x: sm.x, y: sm.y, cd });
     }
   }
+  setupArena(idx);
   state.hero = freshHero();
-  fitMapToScreen();
+  snapCameraToHero();
   if (isEndless()) state.banner = { text: 'MODE SANS FIN', sub: `Record : vague ${state.endlessRecord} — tiens le plus longtemps possible`,
     start: state.realTime, duration: 2.2 };
   else if (LEVEL_NEWS[idx]) state.banner = { text: `NIVEAU ${idx + 1}`, sub: LEVEL_NEWS[idx], start: state.realTime, duration: 2.0 };
-  fitMapToScreen();
   saveProgress();
   state.uiDirty = true;
   updateUI();

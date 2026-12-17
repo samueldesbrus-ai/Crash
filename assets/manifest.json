@@ -1,0 +1,1606 @@
+{
+ "jeu": "Noyau — action directe",
+ "direction_artistique": "forêt profonde bleu-vert, or patiné, lumière chaude, peint mais lisible à 40-60px ; référence refonte/assets/title-keyart.webp",
+ "conventions": {
+  "canvas_personnages_tours_decor": "256x256 transparent, sujet centré horizontalement, pieds/base à y≈248 (ancrage 0.5 / 0.97)",
+  "terrain": "512x512 raccordable",
+  "format": "WebP qualité 85-88 pour le raster, SVG pour armes/effets/UI",
+  "planches_sources": "planches/ (4 planches magenta générées, conservées pour régénération/découpe)"
+ },
+ "chaine_png_svg": {
+  "outil": "vtracer 1.0.0 (venv local /tmp/vec-venv ; potrace/autotrace absents de l'environnement)",
+  "echantillon": "echantillon/comparatif.png + echantillon/poids.json (PNG vs SVG fidèle vs SVG simplifié, rendu 180px et 52px)",
+  "constat": "tracé couleur fidèle : allure peinte approchée mais 4-7x le poids WebP et dérives de teinte (pin violet, lance rosée) ; réglage intermédiaire : postérisé, 2-3x le WebP ; simplifié : silhouette plate, identité perdue",
+  "decision": {
+   "personnages/ennemis/tours/décor peints": "WebP retenu, PNG original dans png/",
+   "terrain texturé": "WebP retenu, PNG original dans png/",
+   "UI/armes/effets": "SVG natif écrit à la main (plus léger et plus net qu'un tracé)",
+   "silhouettes décor+tours": "SVG monochrome vectorisé depuis l'alpha du PNG (svg-silhouettes/, fill=currentColor) pour ombres/brouillard/minimap"
+  },
+  "poids_silhouettes_total_octets": 186342
+ },
+ "integration": {
+  "sprites_embarques": 58,
+  "poids_base64_octets": 669741,
+  "svg_individuels": 21,
+  "silhouettes_svg": 32,
+  "originaux": "assets-src/ (PNG dans assets-src/png/, WebP 256/512) — workspace uniquement, le connecteur GitHub ne pousse que du texte",
+  "repli": "dessin vectoriel du moteur si un asset manque ou ne charge pas"
+ },
+ "assets": [
+  {
+   "sprite": "hero-idle",
+   "fichier": "assets/characters/gardien-idle.webp",
+   "source": "assets-src/characters/gardien-idle.webp",
+   "original_png": "png/characters/gardien-idle.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — idle",
+   "statut": "à régénérer",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 5106,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "de dos (cohérent key art) ; pas de plume, capuche ; à régénérer si idle de face/3-4 voulu"
+  },
+  {
+   "sprite": "hero-run",
+   "fichier": "assets/characters/gardien-course-1.webp",
+   "source": "assets-src/characters/gardien-course-1.webp",
+   "original_png": "png/characters/gardien-course-1.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — course-1",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 6266,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "hero-run2",
+   "fichier": "assets/characters/gardien-course-2.webp",
+   "source": "assets-src/characters/gardien-course-2.webp",
+   "original_png": "png/characters/gardien-course-2.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — course-2",
+   "statut": "à régénérer",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7010,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "quasi identique à course-1 (jambes peu différenciées)"
+  },
+  {
+   "sprite": "hero-dash",
+   "fichier": "assets/characters/gardien-dash.webp",
+   "source": "assets-src/characters/gardien-dash.webp",
+   "original_png": "png/characters/gardien-dash.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — dash",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8370,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "hero-hurt",
+   "fichier": "assets/characters/gardien-blesse.webp",
+   "source": "assets-src/characters/gardien-blesse.webp",
+   "original_png": "png/characters/gardien-blesse.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — blesse",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7898,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "hero-combo-1",
+   "fichier": "assets/characters/gardien-combo-1.webp",
+   "source": "assets-src/characters/gardien-combo-1.webp",
+   "original_png": "png/characters/gardien-combo-1.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — combo-1",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7358,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "hero-combo-2",
+   "fichier": "assets/characters/gardien-combo-2.webp",
+   "source": "assets-src/characters/gardien-combo-2.webp",
+   "original_png": "png/characters/gardien-combo-2.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — combo-2",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7328,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "hero-combo-3",
+   "fichier": "assets/characters/gardien-combo-3.webp",
+   "source": "assets-src/characters/gardien-combo-3.webp",
+   "original_png": "png/characters/gardien-combo-3.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — combo-3",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7302,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "hero-onde",
+   "fichier": "assets/characters/gardien-onde.webp",
+   "source": "assets-src/characters/gardien-onde.webp",
+   "original_png": "png/characters/gardien-onde.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — onde",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7844,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "anneau doré au sol inclus dans le sprite"
+  },
+  {
+   "sprite": "hero-dead",
+   "fichier": "assets/characters/gardien-mort.webp",
+   "source": "assets-src/characters/gardien-mort.webp",
+   "original_png": "png/characters/gardien-mort.png",
+   "categorie": "personnage",
+   "usage": "Gardien jouable — mort",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 6466,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-swarm-walk",
+   "fichier": "assets/characters/scarabee-marche.webp",
+   "source": "assets-src/characters/scarabee-marche.webp",
+   "original_png": "png/characters/scarabee-marche.png",
+   "categorie": "ennemi",
+   "usage": "scarabee marche",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 6534,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-swarm-attack",
+   "fichier": "assets/characters/scarabee-attaque.webp",
+   "source": "assets-src/characters/scarabee-attaque.webp",
+   "original_png": "png/characters/scarabee-attaque.png",
+   "categorie": "ennemi",
+   "usage": "scarabee attaque",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9320,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-fast-walk",
+   "fichier": "assets/characters/loup-marche.webp",
+   "source": "assets-src/characters/loup-marche.webp",
+   "original_png": "png/characters/loup-marche.png",
+   "categorie": "ennemi",
+   "usage": "loup marche",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 6364,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-fast-attack",
+   "fichier": "assets/characters/loup-attaque.webp",
+   "source": "assets-src/characters/loup-attaque.webp",
+   "original_png": "png/characters/loup-attaque.png",
+   "categorie": "ennemi",
+   "usage": "loup attaque",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7048,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-armored-walk",
+   "fichier": "assets/characters/colosse-marche.webp",
+   "source": "assets-src/characters/colosse-marche.webp",
+   "original_png": "png/characters/colosse-marche.png",
+   "categorie": "ennemi",
+   "usage": "colosse marche",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 10662,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-armored-attack",
+   "fichier": "assets/characters/colosse-attaque.webp",
+   "source": "assets-src/characters/colosse-attaque.webp",
+   "original_png": "png/characters/colosse-attaque.png",
+   "categorie": "ennemi",
+   "usage": "colosse attaque",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8078,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-flying-walk",
+   "fichier": "assets/characters/gargouille-vol.webp",
+   "source": "assets-src/characters/gargouille-vol.webp",
+   "original_png": "png/characters/gargouille-vol.png",
+   "categorie": "ennemi",
+   "usage": "gargouille vol",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 6934,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-flying-attack",
+   "fichier": "assets/characters/gargouille-attaque.webp",
+   "source": "assets-src/characters/gargouille-attaque.webp",
+   "original_png": "png/characters/gargouille-attaque.png",
+   "categorie": "ennemi",
+   "usage": "gargouille attaque",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8334,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-boss-walk",
+   "fichier": "assets/characters/ogre-marche.webp",
+   "source": "assets-src/characters/ogre-marche.webp",
+   "original_png": "png/characters/ogre-marche.png",
+   "categorie": "ennemi",
+   "usage": "ogre marche",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9624,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-boss-attack",
+   "fichier": "assets/characters/ogre-attaque.webp",
+   "source": "assets-src/characters/ogre-attaque.webp",
+   "original_png": "png/characters/ogre-attaque.png",
+   "categorie": "ennemi",
+   "usage": "ogre attaque",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7840,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-healer-walk",
+   "fichier": "assets/characters/papillon-vol.webp",
+   "source": "assets-src/characters/papillon-vol.webp",
+   "original_png": "png/characters/papillon-vol.png",
+   "categorie": "ennemi",
+   "usage": "papillon vol",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9446,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-healer-attack",
+   "fichier": "assets/characters/papillon-soin.webp",
+   "source": "assets-src/characters/papillon-soin.webp",
+   "original_png": "png/characters/papillon-soin.png",
+   "categorie": "ennemi",
+   "usage": "papillon soin",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 12236,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-splitter-walk",
+   "fichier": "assets/characters/champignon-marche.webp",
+   "source": "assets-src/characters/champignon-marche.webp",
+   "original_png": "png/characters/champignon-marche.png",
+   "categorie": "ennemi",
+   "usage": "champignon marche",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 11734,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "enemy-splitter-attack",
+   "fichier": "assets/characters/champignon-eclat.webp",
+   "source": "assets-src/characters/champignon-eclat.webp",
+   "original_png": "png/characters/champignon-eclat.png",
+   "categorie": "ennemi",
+   "usage": "champignon eclat",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 17894,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "fissures magenta détourées en transparence (lueur rose perdue)"
+  },
+  {
+   "sprite": "enemy-mini-walk",
+   "fichier": "assets/characters/petit-eclat-marche.webp",
+   "source": "assets-src/characters/petit-eclat-marche.webp",
+   "original_png": "png/characters/petit-eclat-marche.png",
+   "categorie": "ennemi",
+   "usage": "Petit éclat (mini du champignon éclateur) — marche, à afficher ~55% de l'échelle",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 11656,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "recoloration du champignon"
+  },
+  {
+   "sprite": "enemy-mini-attack",
+   "fichier": "assets/characters/petit-eclat-marche.webp",
+   "source": "assets-src/characters/petit-eclat-marche.webp",
+   "original_png": "png/characters/petit-eclat-marche.png",
+   "categorie": "ennemi",
+   "usage": "Petit éclat (mini du champignon éclateur) — marche, à afficher ~55% de l'échelle",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 11656,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "recoloration du champignon"
+  },
+  {
+   "sprite": "enemy-shielded-walk",
+   "fichier": "assets/characters/tortue-marche.webp",
+   "source": "assets-src/characters/tortue-marche.webp",
+   "original_png": "png/characters/tortue-marche.png",
+   "categorie": "ennemi",
+   "usage": "tortue marche",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7936,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "bouclier porté au dos"
+  },
+  {
+   "sprite": "enemy-shielded-attack",
+   "fichier": "assets/characters/tortue-garde.webp",
+   "source": "assets-src/characters/tortue-garde.webp",
+   "original_png": "png/characters/tortue-garde.png",
+   "categorie": "ennemi",
+   "usage": "tortue garde",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7518,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-archer",
+   "fichier": "assets/towers/tour-archer.webp",
+   "source": "assets-src/towers/tour-archer.webp",
+   "original_png": "png/towers/tour-archer.png",
+   "categorie": "bâtiment",
+   "usage": "tour archer",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7286,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-archer-ultime",
+   "fichier": "assets/towers/tour-archer-ultime.webp",
+   "source": "assets-src/towers/tour-archer-ultime.webp",
+   "original_png": "png/towers/tour-archer-ultime.png",
+   "categorie": "bâtiment",
+   "usage": "tour archer ultime",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9216,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-cannon",
+   "fichier": "assets/towers/tour-canon.webp",
+   "source": "assets-src/towers/tour-canon.webp",
+   "original_png": "png/towers/tour-canon.png",
+   "categorie": "bâtiment",
+   "usage": "tour canon",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8854,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-cannon-ultime",
+   "fichier": "assets/towers/tour-canon-ultime.webp",
+   "source": "assets-src/towers/tour-canon-ultime.webp",
+   "original_png": "png/towers/tour-canon-ultime.png",
+   "categorie": "bâtiment",
+   "usage": "tour canon ultime",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8896,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-frost",
+   "fichier": "assets/towers/tour-gel.webp",
+   "source": "assets-src/towers/tour-gel.webp",
+   "original_png": "png/towers/tour-gel.png",
+   "categorie": "bâtiment",
+   "usage": "tour gel",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 6080,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-frost-ultime",
+   "fichier": "assets/towers/tour-gel-ultime.webp",
+   "source": "assets-src/towers/tour-gel-ultime.webp",
+   "original_png": "png/towers/tour-gel-ultime.png",
+   "categorie": "bâtiment",
+   "usage": "tour gel ultime",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9090,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-tesla",
+   "fichier": "assets/towers/tour-tesla.webp",
+   "source": "assets-src/towers/tour-tesla.webp",
+   "original_png": "png/towers/tour-tesla.png",
+   "categorie": "bâtiment",
+   "usage": "tour tesla",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8842,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-tesla-ultime",
+   "fichier": "assets/towers/tour-tesla-ultime.webp",
+   "source": "assets-src/towers/tour-tesla-ultime.webp",
+   "original_png": "png/towers/tour-tesla-ultime.png",
+   "categorie": "bâtiment",
+   "usage": "tour tesla ultime",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 13190,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "tower-druid",
+   "fichier": "assets/towers/tour-druide.webp",
+   "source": "assets-src/towers/tour-druide.webp",
+   "original_png": "png/towers/tour-druide.png",
+   "categorie": "bâtiment",
+   "usage": "tour druide",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 12508,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "vert plus vif que le reste de la palette"
+  },
+  {
+   "sprite": "tower-druid-ultime",
+   "fichier": "assets/towers/tour-druide-ultime.webp",
+   "source": "assets-src/towers/tour-druide-ultime.webp",
+   "original_png": "png/towers/tour-druide-ultime.png",
+   "categorie": "bâtiment",
+   "usage": "tour druide ultime",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 13172,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "vert plus vif ; cœur vert lisible"
+  },
+  {
+   "sprite": "core",
+   "fichier": "assets/towers/noyau-cristal.webp",
+   "source": "assets-src/towers/noyau-cristal.webp",
+   "original_png": "png/towers/noyau-cristal.png",
+   "categorie": "bâtiment",
+   "usage": "noyau cristal",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8350,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "gate",
+   "fichier": "assets/towers/porte-apparition.webp",
+   "source": "assets-src/towers/porte-apparition.webp",
+   "original_png": "png/towers/porte-apparition.png",
+   "categorie": "bâtiment",
+   "usage": "porte apparition",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 13168,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "banner",
+   "fichier": "assets/towers/banniere.webp",
+   "source": "assets-src/towers/banniere.webp",
+   "original_png": "png/towers/banniere.png",
+   "categorie": "bâtiment",
+   "usage": "banniere",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 4206,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "altar",
+   "fichier": "assets/towers/autel-relique.webp",
+   "source": "assets-src/towers/autel-relique.webp",
+   "original_png": "png/towers/autel-relique.png",
+   "categorie": "bâtiment",
+   "usage": "autel relique",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9140,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "decor-tree",
+   "fichier": "assets/decor/arbre-chene.webp",
+   "source": "assets-src/decor/arbre-chene.webp",
+   "original_png": "png/decor/arbre-chene.png",
+   "categorie": "décor",
+   "usage": "arbre chene",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 12672,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "decor-pine",
+   "fichier": "assets/decor/pin.webp",
+   "source": "assets-src/decor/pin.webp",
+   "original_png": "png/decor/pin.png",
+   "categorie": "décor",
+   "usage": "pin",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8842,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "decor-rock",
+   "fichier": "assets/decor/rocher.webp",
+   "source": "assets-src/decor/rocher.webp",
+   "original_png": "png/decor/rocher.png",
+   "categorie": "décor",
+   "usage": "rocher",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8770,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "decor-bush",
+   "fichier": "assets/decor/buisson.webp",
+   "source": "assets-src/decor/buisson.webp",
+   "original_png": "png/decor/buisson.png",
+   "categorie": "décor",
+   "usage": "buisson",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 13578,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "decor-pillar",
+   "fichier": "assets/decor/menhir.webp",
+   "source": "assets-src/decor/menhir.webp",
+   "original_png": "png/decor/menhir.png",
+   "categorie": "décor",
+   "usage": "menhir",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 8346,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "decor-crystal",
+   "fichier": "assets/decor/cristaux.webp",
+   "source": "assets-src/decor/cristaux.webp",
+   "original_png": "png/decor/cristaux.png",
+   "categorie": "décor",
+   "usage": "cristaux",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9364,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "decor-mushroom",
+   "fichier": "assets/decor/champignons.webp",
+   "source": "assets-src/decor/champignons.webp",
+   "original_png": "png/decor/champignons.png",
+   "categorie": "décor",
+   "usage": "champignons",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 11968,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "decor-lantern",
+   "fichier": "assets/decor/lanterne.webp",
+   "source": "assets-src/decor/lanterne.webp",
+   "original_png": "png/decor/lanterne.png",
+   "categorie": "décor",
+   "usage": "lanterne",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 5986,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": ""
+  },
+  {
+   "sprite": "terrain-grass",
+   "fichier": "assets/terrain/herbe.webp",
+   "source": "assets-src/terrain/herbe.webp",
+   "original_png": "png/terrain/herbe.png",
+   "categorie": "terrain",
+   "usage": "Biome forêt — sol herbe",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 10932,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "tuile 512 raccordable par wrap ; à teinter/assombrir selon biome si besoin"
+  },
+  {
+   "sprite": "terrain-water",
+   "fichier": "assets/terrain/eau-marais.webp",
+   "source": "assets-src/terrain/eau-marais.webp",
+   "original_png": "png/terrain/eau-marais.png",
+   "categorie": "terrain",
+   "usage": "Biome marais — eau trouble",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 16418,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "tuile 512 raccordable par wrap ; à teinter/assombrir selon biome si besoin"
+  },
+  {
+   "sprite": "terrain-lava",
+   "fichier": "assets/terrain/lave-roche.webp",
+   "source": "assets-src/terrain/lave-roche.webp",
+   "original_png": "png/terrain/lave-roche.png",
+   "categorie": "terrain",
+   "usage": "Biome volcanique — roche et lave",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 18558,
+   "integration": "WebP optimisé embarqué base64 dans js/assets-data.js ; copie dans assets/ ; original dans assets-src",
+   "note": "tuile 512 raccordable par wrap ; à teinter/assombrir selon biome si besoin"
+  },
+  {
+   "sprite": "weapon-arrow",
+   "fichier": "assets/weapons/fleche.svg",
+   "source": "assets-src/weapons/fleche.svg",
+   "categorie": "arme",
+   "usage": "Flèche Archer/Sniper (orienter par rotation code)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 288,
+   "integration": "SVG individuel dans assets/ + data URI embarquée pour les projectiles"
+  },
+  {
+   "sprite": "weapon-shell",
+   "fichier": "assets/weapons/obus.svg",
+   "source": "assets-src/weapons/obus.svg",
+   "categorie": "arme",
+   "usage": "Obus Canon en vol",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 484,
+   "integration": "SVG individuel dans assets/ + data URI embarquée pour les projectiles"
+  },
+  {
+   "sprite": "weapon-frost-shard",
+   "fichier": "assets/weapons/eclat-gel.svg",
+   "source": "assets-src/weapons/eclat-gel.svg",
+   "categorie": "arme",
+   "usage": "Éclat de gel (projectile Gel)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 404,
+   "integration": "SVG individuel dans assets/ + data URI embarquée pour les projectiles"
+  },
+  {
+   "sprite": "weapon-spores",
+   "fichier": "assets/weapons/spores.svg",
+   "source": "assets-src/weapons/spores.svg",
+   "categorie": "arme",
+   "usage": "Nuage de spores Druide",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 498,
+   "integration": "SVG individuel dans assets/ + data URI embarquée pour les projectiles"
+  },
+  {
+   "sprite": "weapon-lightning",
+   "fichier": "assets/weapons/foudre.svg",
+   "source": "assets-src/weapons/foudre.svg",
+   "categorie": "arme",
+   "usage": "Éclair Tesla (segment à étirer entre cibles)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 365,
+   "integration": "SVG individuel dans assets/ + data URI embarquée pour les projectiles"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/weapons/lance.svg",
+   "source": "assets-src/weapons/lance.svg",
+   "categorie": "arme",
+   "usage": "Lance du Gardien (icône / projectile lancé)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.95
+   },
+   "poids_octets": 427,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/weapons/tracer.svg",
+   "source": "assets-src/weapons/tracer.svg",
+   "categorie": "arme",
+   "usage": "Tracer Sniper (étirer horizontalement, pivoter)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 384,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/ame.svg",
+   "source": "assets-src/effects/ame.svg",
+   "categorie": "effet",
+   "usage": "Âme / esprit qui s'élève à la mort",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 419,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/etincelle.svg",
+   "source": "assets-src/effects/etincelle.svg",
+   "categorie": "effet",
+   "usage": "Étincelle d'impact / critique",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 199,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/explosion.svg",
+   "source": "assets-src/effects/explosion.svg",
+   "categorie": "effet",
+   "usage": "Explosion Canon/Météore (scale+fade)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 1012,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/gel.svg",
+   "source": "assets-src/effects/gel.svg",
+   "categorie": "effet",
+   "usage": "Impact/zone de gel, nova de gel",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 809,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/impact.svg",
+   "source": "assets-src/effects/impact.svg",
+   "categorie": "effet",
+   "usage": "Impact générique de projectile",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 775,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/onde.svg",
+   "source": "assets-src/effects/onde.svg",
+   "categorie": "effet",
+   "usage": "Onde du Gardien / nova (scale up + fade)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 300,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/piece-or.svg",
+   "source": "assets-src/effects/piece-or.svg",
+   "categorie": "effet",
+   "usage": "Pièce d'or (récompense, UI or)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 518,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/poison.svg",
+   "source": "assets-src/effects/poison.svg",
+   "categorie": "effet",
+   "usage": "Nuage poison Druide",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 466,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/effects/soin.svg",
+   "source": "assets-src/effects/soin.svg",
+   "categorie": "effet",
+   "usage": "Soin du papillon-lanterne",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 186,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/pouvoir-benediction.svg",
+   "source": "assets-src/ui/pouvoir-benediction.svg",
+   "categorie": "ui",
+   "usage": "Icône pouvoir Bénédiction de la forêt",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 353,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/pouvoir-meteore.svg",
+   "source": "assets-src/ui/pouvoir-meteore.svg",
+   "categorie": "ui",
+   "usage": "Icône pouvoir Météore",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 352,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/pouvoir-nova-gel.svg",
+   "source": "assets-src/ui/pouvoir-nova-gel.svg",
+   "categorie": "ui",
+   "usage": "Icône pouvoir Nova de gel",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 691,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/pouvoir-onde-gardien.svg",
+   "source": "assets-src/ui/pouvoir-onde-gardien.svg",
+   "categorie": "ui",
+   "usage": "Icône pouvoir Onde du Gardien",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 418,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/tour-archer.svg",
+   "source": "assets-src/ui/tour-archer.svg",
+   "categorie": "ui",
+   "usage": "Icône tour Archer",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 403,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/tour-canon.svg",
+   "source": "assets-src/ui/tour-canon.svg",
+   "categorie": "ui",
+   "usage": "Icône tour Canon",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 339,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/tour-druide.svg",
+   "source": "assets-src/ui/tour-druide.svg",
+   "categorie": "ui",
+   "usage": "Icône tour Druide",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 334,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/tour-gel.svg",
+   "source": "assets-src/ui/tour-gel.svg",
+   "categorie": "ui",
+   "usage": "Icône tour Gel",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 279,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/tour-sniper.svg",
+   "source": "assets-src/ui/tour-sniper.svg",
+   "categorie": "ui",
+   "usage": "Icône tour Sniper",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 387,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/ui/tour-tesla.svg",
+   "source": "assets-src/ui/tour-tesla.svg",
+   "categorie": "ui",
+   "usage": "Icône tour Tesla",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 253,
+   "integration": "SVG individuel dans le repo (bibliothèque ; effets/UI dessinés par le moteur pour l'instant)"
+  },
+  {
+   "sprite": null,
+   "fichier": "assets/svg-silhouettes/",
+   "source": "assets-src/svg-silhouettes/",
+   "categorie": "silhouette",
+   "usage": "Silhouettes monochromes currentColor (ombres/brouillard/minimap)",
+   "statut": "validé",
+   "poids_octets": null,
+   "integration": "32 SVG individuels copiés ; bibliothèque, non affichés pour l'instant"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/towers/tour-sniper-ultime.webp",
+   "original_png": "png/towers/tour-sniper-ultime.png",
+   "categorie": "bâtiment",
+   "usage": "tour sniper ultime",
+   "statut": "à régénérer",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 14910,
+   "integration": "à régénérer (lu comme un canon) : repli vectoriel",
+   "note": "idem sniper de base"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/towers/tour-sniper.webp",
+   "original_png": "png/towers/tour-sniper.png",
+   "categorie": "bâtiment",
+   "usage": "tour sniper",
+   "statut": "à régénérer",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 11884,
+   "integration": "à régénérer (lu comme un canon) : repli vectoriel",
+   "note": "le télescope lit comme un canon, confusion possible avec tour-canon"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/decor/arbre-fleuri.webp",
+   "original_png": "png/decor/arbre-fleuri.png",
+   "categorie": "décor",
+   "usage": "arbre fleuri",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 30982,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": ""
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/decor/arbre-mort.webp",
+   "original_png": "png/decor/arbre-mort.png",
+   "categorie": "décor",
+   "usage": "arbre mort",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 27854,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": ""
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/decor/arbre-tordu.webp",
+   "original_png": "png/decor/arbre-tordu.png",
+   "categorie": "décor",
+   "usage": "arbre tordu",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 31448,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": ""
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/decor/fleurs.webp",
+   "original_png": "png/decor/fleurs.png",
+   "categorie": "décor",
+   "usage": "fleurs",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 22572,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": ""
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/decor/fougeres.webp",
+   "original_png": "png/decor/fougeres.png",
+   "categorie": "décor",
+   "usage": "fougeres",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 30588,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": ""
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/decor/montagne.webp",
+   "original_png": "png/decor/montagne.png",
+   "categorie": "décor",
+   "usage": "montagne",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 14754,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": ""
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/decor/roseaux.webp",
+   "original_png": "png/decor/roseaux.png",
+   "categorie": "décor",
+   "usage": "roseaux",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 31640,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": ""
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/decor/souche.webp",
+   "original_png": "png/decor/souche.png",
+   "categorie": "décor",
+   "usage": "souche",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 24898,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": ""
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/characters/champignon-mort.webp",
+   "original_png": "png/characters/champignon-mort.png",
+   "categorie": "ennemi",
+   "usage": "champignon — mort (fondu de disparition)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 11238,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": "aplati + désaturé depuis la pose marche ; pas une vraie pose générée"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/characters/colosse-mort.webp",
+   "original_png": "png/characters/colosse-mort.png",
+   "categorie": "ennemi",
+   "usage": "colosse — mort (fondu de disparition)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 10548,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": "aplati + désaturé depuis la pose marche ; pas une vraie pose générée"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/characters/gargouille-mort.webp",
+   "original_png": "png/characters/gargouille-mort.png",
+   "categorie": "ennemi",
+   "usage": "gargouille — mort (fondu de disparition)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7582,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": "aplati + désaturé depuis la pose marche ; pas une vraie pose générée"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/characters/loup-mort.webp",
+   "original_png": "png/characters/loup-mort.png",
+   "categorie": "ennemi",
+   "usage": "loup — mort (fondu de disparition)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7192,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": "aplati + désaturé depuis la pose marche ; pas une vraie pose générée"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/characters/ogre-mort.webp",
+   "original_png": "png/characters/ogre-mort.png",
+   "categorie": "ennemi",
+   "usage": "ogre — mort (fondu de disparition)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9676,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": "aplati + désaturé depuis la pose marche ; pas une vraie pose générée"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/characters/papillon-mort.webp",
+   "original_png": "png/characters/papillon-mort.png",
+   "categorie": "ennemi",
+   "usage": "papillon — mort (fondu de disparition)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 9988,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": "aplati + désaturé depuis la pose marche ; pas une vraie pose générée"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/characters/scarabee-mort.webp",
+   "original_png": "png/characters/scarabee-mort.png",
+   "categorie": "ennemi",
+   "usage": "scarabee — mort (fondu de disparition)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7002,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": "aplati + désaturé depuis la pose marche ; pas une vraie pose générée"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/characters/tortue-mort.webp",
+   "original_png": "png/characters/tortue-mort.png",
+   "categorie": "ennemi",
+   "usage": "tortue — mort (fondu de disparition)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.97
+   },
+   "poids_octets": 7794,
+   "integration": "bibliothèque : mort = particules/âme moteur",
+   "note": "aplati + désaturé depuis la pose marche ; pas une vraie pose générée"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/terrain/chemin-terre.webp",
+   "original_png": "png/terrain/chemin-terre.png",
+   "categorie": "terrain",
+   "usage": "Chemin de terre (path ennemis)",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 25864,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": "tuile 512 raccordable par wrap ; à teinter/assombrir selon biome si besoin"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/terrain/neige.webp",
+   "original_png": "png/terrain/neige.png",
+   "categorie": "terrain",
+   "usage": "Biome cimes — neige",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 18366,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": "tuile 512 raccordable par wrap ; à teinter/assombrir selon biome si besoin"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/terrain/pierre-noyau.webp",
+   "original_png": "png/terrain/pierre-noyau.png",
+   "categorie": "terrain",
+   "usage": "Cœur du Noyau — pierre bleue à veines d'or",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 46404,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": "tuile 512 raccordable par wrap ; à teinter/assombrir selon biome si besoin"
+  },
+  {
+   "sprite": null,
+   "fichier": null,
+   "source": "assets-src/terrain/pierre-ruines.webp",
+   "original_png": "png/terrain/pierre-ruines.png",
+   "categorie": "terrain",
+   "usage": "Biome ruines — dalles de pierre",
+   "statut": "validé",
+   "ancrage": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "poids_octets": 23366,
+   "integration": "bibliothèque : non branché au rendu actuel",
+   "note": "tuile 512 raccordable par wrap ; à teinter/assombrir selon biome si besoin"
+  }
+ ]
+}

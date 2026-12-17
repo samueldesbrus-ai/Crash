@@ -129,7 +129,7 @@ const POWERS = {
   blessing: { name:'Bénédiction de la forêt', unlockLevel:2, cooldown:55, duration:8, desc:'Surcharge : toutes les tours +50 % de dégâts et cadence ×1,54 pendant 8 s.' },
 };
 
-POWERS.hero = { name:'Onde du Gardien', unlockLevel:0, cooldown:30, damage:85, area:2.6,
+POWERS.hero = { name:'Onde du Gardien', unlockLevel:0, cooldown:18, damage:95, area:2.8,
   desc:'Le Gardien frappe le sol : dégâts et recul autour de lui, et les tours proches sont ralliées (+40 % dégâts, cadence +18 %) pendant 6 s.' };
 
 /* ---------- Ultimes (palier 3 de chaque voie, niveau 4 de tour) ---------- */
@@ -271,7 +271,7 @@ const LEVELS = [
   { name:'Cimes enneigées', biome:'snow', cols:15, rows:11, startGold:610, lives:20, hpm:2.56,
     path:[[0,8],[4,8],[6,4],[9,7],[11,3],[14,3]], path2:[[0,2],[5,2],[7,6],[10,9],[14,8]],
     decor:[{type:'pine',x:3,y:5},{type:'rock',x:8,y:2},{type:'pine',x:12,y:6},{type:'rock',x:6,y:9}] },
-  { name:'Terres volcaniques', biome:'volcano', cols:15, rows:11, startGold:640, lives:20, hpm:3.08,
+  { name:'Terres volcaniques', biome:'volcano', cols:15, rows:11, startGold:640, lives:20, hpm:2.82,
     path:[[0,5],[3,2],[7,5],[10,2],[12,7],[14,7]],
     decor:[{type:'lava',x:5,y:8},{type:'rock',x:2,y:8},{type:'lava',x:11,y:4},{type:'rock',x:8,y:8},{type:'lava',x:13,y:2}] },
   { name:'Ruines anciennes', biome:'ruins', cols:16, rows:11, startGold:670, lives:20, hpm:2.98,
@@ -285,6 +285,24 @@ const LEVELS = [
     decor:[{type:'crystal',x:7,y:8},{type:'tree',x:3,y:5},{type:'rock',x:11,y:6},{type:'crystal',x:12,y:9}] },
 ];
 const ENDLESS_IDX = 15;
+/* ACTION DIRECTE : chaque niveau devient une arène plus grande que
+   l'écran (origine +8/+8). L'ancien tracé est décalé de +4 : ses
+   départs deviennent les portes d'apparition, son décor est conservé,
+   le Noyau-cristal trône au centre. Les ennemis ne suivent plus le
+   chemin : steering libre (voir js/action.js). */
+LEVELS.forEach((lv, idx) => {
+  // Économie arène : les niveaux avancés ont 3-4 portes, on finance
+  // l'anneau de soutien dès la première construction.
+  if (idx >= 10) { lv.startGold += 170; lv.lives += 5; }
+  else if (idx >= 5) lv.startGold += 70;
+  lv.origCols = lv.cols; lv.origRows = lv.rows;
+  lv.cols += 8; lv.rows += 8;
+  const shift = pts => pts.map(([x, y]) => [x + 4, y + 4]);
+  lv.path = shift(lv.path);
+  if (lv.path2) lv.path2 = shift(lv.path2);
+  lv.decor = (lv.decor || []).map(d => ({ ...d, x: d.x + 4, y: d.y + 4 }));
+  lv.core = { x: (lv.cols - 1) / 2, y: (lv.rows - 1) / 2 };
+});
 function levelBiome(idx) { return (LEVELS[idx] && LEVELS[idx].biome) || 'forest'; }
 function isEndless() { return state.levelIdx === ENDLESS_IDX; }
 function maxWave() { return isEndless() ? Infinity : 10; }

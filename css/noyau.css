@@ -462,3 +462,101 @@ body.high-contrast .modal-card, body.high-contrast #action-bar, body.high-contra
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ============================================================
+   ACTION DIRECTE : joystick, boutons de combat, phases
+   Pouce gauche = joystick flottant. Pouce droit = combat ≥64px,
+   Attaque 84px. Construction calme = barre complète + pouvoirs ;
+   Assaut = barre compacte, action dominante.
+   ============================================================ */
+#joystick {
+  position: absolute; width: 124px; height: 124px; border-radius: 50%;
+  border: 2px solid rgba(246,220,154,.55);
+  background: radial-gradient(circle, rgba(20,36,26,.28) 0 42%, rgba(20,36,26,.5) 72%, rgba(20,36,26,.18));
+  box-shadow: inset 0 0 0 10px rgba(246,220,154,.07), 0 8px 24px rgba(0,0,0,.35);
+  z-index: 22; display: none; pointer-events: none;
+}
+#joy-knob {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px;
+  margin: -28px 0 0 -28px; border-radius: 50%;
+  background: linear-gradient(160deg, rgba(246,220,154,.96), rgba(201,162,75,.94));
+  border: 2px solid rgba(90,58,10,.85);
+  box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.75);
+}
+#combat-bar {
+  position: absolute; right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+  width: 172px; height: 196px; z-index: 23; pointer-events: none;
+}
+.combat-btn {
+  position: absolute; overflow: hidden; border-radius: 50%; cursor: pointer;
+  pointer-events: auto; color: var(--parchment);
+  background: var(--glass); border: 2px solid rgba(232,196,118,.45);
+  box-shadow: var(--shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  transition: transform .1s ease, border-color .15s ease, box-shadow .15s ease;
+  touch-action: none;
+}
+.combat-btn:active { transform: scale(.92); }
+.combat-btn .cicon { font-size: 27px; line-height: 1.05; pointer-events: none; }
+.combat-btn .csub { font-size: 10.5px; font-weight: 900; color: var(--dim); line-height: 1.1; pointer-events: none; white-space: nowrap; }
+.combat-btn .cd-fill { position: absolute; left: 0; bottom: 0; width: 100%; height: 0%;
+  background: rgba(8,14,10,.58); pointer-events: none; }
+.combat-btn.ready { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(232,196,118,.4), 0 0 18px rgba(232,196,118,.32), var(--shadow); }
+.combat-btn.ready .csub { color: var(--gold-hi); }
+.combat-btn.attack { width: 88px; height: 88px; right: 0; bottom: 0;
+  background: linear-gradient(160deg, rgba(112,70,26,.94), rgba(58,36,14,.94)); border-color: rgba(246,220,154,.85); }
+.combat-btn.attack .cicon { font-size: 36px; color: #ffeec4; }
+.combat-btn.dash { width: 68px; height: 68px; right: 96px; bottom: 6px; }
+.combat-btn.dash .cicon { color: var(--teal); }
+.combat-btn.onde { width: 68px; height: 68px; right: 18px; bottom: 96px; }
+.combat-btn.onde .cicon { color: var(--gold-hi); }
+.combat-btn.ult { width: 68px; height: 68px; right: 96px; bottom: 84px; }
+.combat-btn.ult .cicon { color: #c0a4e8; }
+.combat-btn.ult.ready { border-color: #f6dc9a; background: linear-gradient(160deg, rgba(120,84,20,.96), rgba(70,44,10,.96));
+  box-shadow: 0 0 0 2px rgba(246,220,154,.55), 0 0 28px rgba(244,196,84,.75), var(--shadow);
+  animation: ult-pulse .8s ease-in-out infinite alternate; }
+@keyframes ult-pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+body.phase-build #combat-bar { opacity: .92; }
+body.sheet-build #combat-bar, body.sheet-tower #combat-bar { display: none; }
+
+/* Pouvoirs classiques : phase Construction seulement (HUD minimal en assaut) */
+body.phase-assault #power-bar { display: none; }
+#power-bar { right: 10px; top: auto; bottom: 330px; transform: none; }
+
+/* Bouton construction rapide */
+#btn-build-mode {
+  flex: none; min-width: 76px; min-height: 64px; padding: 8px 10px; border-radius: 18px; cursor: pointer;
+  background: var(--glass); border: var(--glass-border); color: var(--gold-hi);
+  box-shadow: var(--shadow); font-weight: 900; font-size: 21px; line-height: 1.05;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+#btn-build-mode span { font-size: 11.5px; letter-spacing: .02em; }
+#btn-build-mode.active { border-color: var(--gold); background: linear-gradient(160deg, rgba(112,70,26,.95), rgba(58,36,14,.95)); color: #ffeec4; }
+body.phase-assault #btn-build-mode { display: flex; }
+#btn-build-mode:active { transform: scale(.95); }
+
+/* Assaut : barre basse compacte à gauche, l'action domine */
+body.phase-assault #bottom { align-items: flex-start; padding-right: 196px; }
+body.phase-assault #bottom > * { width: min(430px, 100%); }
+body.phase-assault #action-bar { min-height: 68px; padding: 8px 10px; }
+body.phase-assault #wave-preview { display: none; }
+body.phase-assault #wave-label { font-size: 14.5px; }
+body.phase-assault #start-btn { min-width: 104px; min-height: 60px; font-size: 13.5px; padding: 8px 10px; }
+body.phase-assault.sheet-build #bottom, body.phase-assault.sheet-tower #bottom {
+  align-items: center; padding-right: 10px;
+}
+body.phase-assault.sheet-build #bottom > *, body.phase-assault.sheet-tower #bottom > * { width: min(580px, 100%); }
+body.phase-assault #btn-undo { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+
+/* Paysage : cluster combat plus bas, barre compacte */
+@media (max-height: 520px) {
+  #combat-bar { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: scale(.92); transform-origin: bottom right; }
+  #power-bar { bottom: 300px; }
+  body.phase-assault #bottom { padding-right: 186px; }
+}
+@media (max-width: 430px) {
+  body.phase-assault #wave-label { font-size: 13.5px; }
+  body.phase-assault #start-btn { min-width: 92px; }
+  #btn-build-mode { min-width: 68px; }
+}
